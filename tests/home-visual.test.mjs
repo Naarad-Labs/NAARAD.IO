@@ -41,3 +41,9 @@ test('every mosaic photograph has alternative text, and the note and place chip 
   assert.match(main, /home-hero-note/);
   assert.match(main, /home-hero-place/);
 });
+
+test('public homepage offers dedicated app entry points without replacing browse links', () => {
+  assert.match(html, /href="https:\/\/app\.naarad\.io\/explore\/"[^>]*>Open visitor app/);
+  assert.match(html, /href="https:\/\/app\.naarad\.io\/creators\/"[^>]*>Open creator studio/);
+  assert.match(hero, /href="\/explore\/"[^>]*>Start Exploring/);
+});
