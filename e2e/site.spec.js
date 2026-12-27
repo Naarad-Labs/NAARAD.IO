@@ -2005,7 +2005,7 @@ test.describe('honest walk, listening and labels', () => {
     await page.goto('/routes/hampi-heritage-trail/');
     const facts = page.locator('.route-facts');
     await expect(facts).toContainText('English');
-    await expect(facts).toContainText('Other languages are planned');
+    await expect(facts).toContainText('Planned: Hindi, Kannada, Tamil, Telugu');
     await expect(facts).not.toContainText('5 languages');
   });
 

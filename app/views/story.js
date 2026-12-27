@@ -8,6 +8,7 @@ import * as Data from '../data.js';
 import { routePreview } from '../previews.js';
 import { routePath, storyPath, sectionPath, absoluteUrl } from '../urls.js';
 import * as Seo from '../seo.js';
+import * as I18n from '../i18n.js';
 
 const HERO_SIZES = '(max-width: 1023px) 100vw, 58vw';
 
@@ -83,7 +84,7 @@ function routeAside(story, route) {
       </li>`).join('')}
     </ol>` : ''}
     ${preview ? `<div class="story-route-map">${preview}</div>` : ''}
-    <a class="button button-sm story-route-cta" href="${routePath(route.slug)}" data-route="${escapeHtml(route.slug)}">View Full Route ${icon('arrow')}</a>
+    <a class="button button-sm story-route-cta" href="${routePath(route.slug)}" data-route="${escapeHtml(route.slug)}">${escapeHtml(I18n.t('story_view_full_route', 'View Full Route'))} ${icon('arrow')}</a>
   </div>`;
 }
 
@@ -92,8 +93,8 @@ async function relatedAside(story, all) {
   if (!related.length) return '';
   return `<div class="story-related">
     <div class="story-related-head">
-      <h2 class="eyebrow eyebrow-mark">Related stories</h2>
-      <a class="icon-button" href="${sectionPath('stories')}" data-view="stories" aria-label="All stories">${icon('arrow')}</a>
+      <h2 class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('story_related', 'Related stories'))}</h2>
+      <a class="icon-button" href="${sectionPath('stories')}" data-view="stories" aria-label="${escapeHtml(I18n.t('story_all', 'All stories'))}">${icon('arrow')}</a>
     </div>
     <ul>
       ${related.map((candidate) => `<li>
@@ -118,17 +119,19 @@ export async function render(context) {
     ? `${escapeHtml(story.title.slice(0, -story.titleAccent.length))}<span class="accent">${escapeHtml(story.titleAccent)}</span>`
     : escapeHtml(story.title);
 
+  const cLang = I18n.contentLangAttr();
   return `<article class="story-page">
     <header class="story-hero">
       <div class="story-hero-copy">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="${sectionPath('stories')}" data-view="stories">Stories</a>${icon('chevron')}
-          <b aria-current="page">${escapeHtml(route?.name || story.location)}</b>
+          <a href="${sectionPath('stories')}" data-view="stories">${escapeHtml(I18n.t('nav_stories', 'Stories'))}</a>${icon('chevron')}
+          <b aria-current="page"${cLang}>${escapeHtml(route?.name || story.location)}</b>
         </nav>
-        <h1>${title}</h1>
-        <p class="story-standfirst">${escapeHtml(story.standfirst)}</p>
+        <h1${cLang}>${title}</h1>
+        <p class="story-standfirst"${cLang}>${escapeHtml(story.standfirst)}</p>
+        ${I18n.localeNotice()}
         <div class="story-meta">
-          <span>${icon('pin')}${escapeHtml(story.location)}</span>
+          <span${cLang}>${icon('pin')}${escapeHtml(story.location)}</span>
           <span>${icon('book')}${readingMinutes(story)} min read</span>
           <span>${icon('headphones')}${listeningMinutes(story)} min listen</span>
         </div>
@@ -146,22 +149,22 @@ export async function render(context) {
     </header>
 
     <div class="story-body">
-      <aside class="story-rail" aria-label="On this page">
+      <aside class="story-rail" aria-label="${escapeHtml(I18n.t('story_on_page', 'On this page'))}">
         <nav class="story-toc">
-          <h2 class="eyebrow-ink eyebrow">On this page</h2>
-          <ol>
+          <h2 class="eyebrow-ink eyebrow">${escapeHtml(I18n.t('story_on_page', 'On this page'))}</h2>
+          <ol${cLang}>
             ${story.sections.map((entry, index) => `<li><a href="#${escapeHtml(entry.id)}" data-toc="${escapeHtml(entry.id)}" class="${index === 0 ? 'is-current' : ''}">${escapeHtml(entry.heading)}</a></li>`).join('')}
           </ol>
         </nav>
         <ul class="story-actions">
-          <li><button type="button" data-action="listen-story">${icon('headphones')} Listen to this story</button></li>
-          <li><button type="button" data-action="share">${icon('share')} Share</button></li>
-          <li><button type="button" data-action="journal" data-route="${escapeHtml(route?.slug || '')}">${icon('edit')} Add to journal</button></li>
-          ${route ? `<li><a href="${routePath(route.slug)}" data-route="${escapeHtml(route.slug)}">${icon('map')} View on route</a></li>` : ''}
+          <li><button type="button" data-action="listen-story">${icon('headphones')} ${escapeHtml(I18n.t('route_listen_story', 'Listen to this story'))}</button></li>
+          <li><button type="button" data-action="share">${icon('share')} ${escapeHtml(I18n.t('ctrl_share', 'Share'))}</button></li>
+          <li><button type="button" data-action="journal" data-route="${escapeHtml(route?.slug || '')}">${icon('edit')} ${escapeHtml(I18n.t('story_add_journal', 'Add to journal'))}</button></li>
+          ${route ? `<li><a href="${routePath(route.slug)}" data-route="${escapeHtml(route.slug)}">${icon('map')} ${escapeHtml(I18n.t('story_view_route', 'View on route'))}</a></li>` : ''}
         </ul>
       </aside>
 
-      <div class="story-content">
+      <div class="story-content"${cLang}>
         ${story.sections.map(section).join('')}
         <footer class="story-footer">
           <p class="data-note">Written for Naarad${story.published ? ` · published ${escapeHtml(story.published)}` : ''}. Photographs are credited where they appear.</p>
@@ -242,19 +245,21 @@ export async function renderIndex() {
       <strong>No stories published yet</strong><p>Stories appear here as they are written.</p></div></div></div>`;
   }
   const rest = all.slice(1);
+  const cLang = I18n.contentLangAttr();
   return `<div class="story-index">
     <header class="story-index-hero dither-band" data-dither="sand">
-      <p class="eyebrow eyebrow-mark">Stories · Field notes</p>
-      <h1 class="display">Listen closer.</h1>
-      <p class="lede">Short written stories about the places on Naarad's routes: what happened there, who built it, and what is left to see.</p>
+      <p class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('nav_stories', 'Stories'))} · Field notes</p>
+      <h1 class="display"${cLang}>Listen closer.</h1>
+      <p class="lede"${cLang}>Short written stories about the places on Naarad's routes: what happened there, who built it, and what is left to see.</p>
+      ${I18n.localeNotice()}
     </header>
     <a class="story-lead" href="${storyPath(lead.slug)}" data-story="${escapeHtml(lead.slug)}">
       ${picture(lead.heroPhoto, { sizes: '(max-width: 1023px) 100vw, 60vw', alt: lead.title, ratio: '16 / 9' })}
       <div>
-        <p class="eyebrow eyebrow-mark">${escapeHtml(lead.location)}</p>
-        <h2>${escapeHtml(lead.title)}</h2>
-        <p>${escapeHtml(lead.standfirst)}</p>
-        <span class="text-link">Read the story ${icon('arrow')}</span>
+        <p class="eyebrow eyebrow-mark"${cLang}>${escapeHtml(lead.location)}</p>
+        <h2${cLang}>${escapeHtml(lead.title)}</h2>
+        <p${cLang}>${escapeHtml(lead.standfirst)}</p>
+        <span class="text-link">${escapeHtml(I18n.t('story_read', 'Read the story'))} ${icon('arrow')}</span>
       </div>
     </a>
     <div class="story-grid">

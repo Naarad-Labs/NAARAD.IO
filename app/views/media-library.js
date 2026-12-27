@@ -7,6 +7,10 @@
 import { escapeHtml } from '../media.js';
 import { icon } from '../icons.js';
 import * as Drafts from '../studio-store.js';
+import * as Account from '../account.js';
+import * as Seo from '../seo.js';
+import { PILOT_CREATOR_SIGNIN } from '../urls.js';
+import * as I18n from '../i18n.js';
 
 const NAV = [
   { id: 'create', label: 'Create stories', icon: 'mic' },
@@ -35,6 +39,10 @@ function sidebar(active = 'media') {
   </nav>`;
 }
 
+function portalEntry() {
+  return `<div class="empty-state">${icon('users')}<div><strong>${escapeHtml(I18n.t('ctrl_creator_signin', 'Creator Studio sign-in'))}</strong><p${I18n.contentLangAttr()}>Sign in on the Naarad app to submit stories for review. Draft media listed here stays in this browser.</p><a class="button button-sm" href="${PILOT_CREATOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_studio_signin_alt', 'Sign in to Creator Studio'))} ${icon('arrow')}</a></div></div>`;
+}
+
 export function render() {
   const drafts = Drafts.list();
   const audioDrafts = drafts.filter((d) => d.audioName);
@@ -42,6 +50,8 @@ export function render() {
   return `<div class="studio">
     ${sidebar('media')}
     <div class="studio-main">
+      ${Account.panel()}
+      ${portalEntry()}
       <header class="studio-hero">
         <div class="studio-hero-copy">
           <p class="eyebrow eyebrow-mark">Creator Studio</p>
@@ -80,7 +90,7 @@ export function render() {
           </div>
 
           <div class="studio-actions">
-            <a class="button button-sm" href="/creators/">${icon('arrow')} Back to Create</a>
+            <a class="button button-sm" href="/creators/" data-view="creators">${icon('arrow')} Back to Create</a>
           </div>
         </section>
       </div>
@@ -95,5 +105,7 @@ export function meta() {
     title: 'Media Library · Creator Studio · Naarad',
     description: 'Manage audio files and photos for your stories in Naarad.',
     path: '/creators/media/',
+    card: Seo.HOME_CARD,
+    schema: [Seo.breadcrumbs([['Creators', '/creators/'], ['Media Library', '/creators/media/']])],
   };
 }

@@ -21,7 +21,7 @@
  * a page that was already controlled reload once when the worker changes.
  */
 
-const VERSION = 'v63';
+const VERSION = 'v66';
 const SHELL = `naarad-shell-${VERSION}`;
 const PAGES = `naarad-pages-${VERSION}`;
 const CONTENT = `naarad-content-${VERSION}`;
@@ -63,6 +63,10 @@ const SHELL_ASSETS = [
   '/app/route-draw.js',
   '/app/studio-store.js',
   '/app/urls.js',
+  '/app/share.js',
+  '/app/filter-prefs.js',
+  '/app/itinerary.js',
+  '/app/i18n.js',
   '/app/seo.js',
   '/app/views/home.js',
   '/app/walking.js',
@@ -102,7 +106,7 @@ const SHELL_ASSETS = [
 
 /* The data every page is drawn from, kept at install: offline, a page the visitor
    never opened needs it, and a copy cached by the first visit may not have landed yet. */
-const CONTENT_ASSETS = ['/content/routes.json', '/content/stories.json', '/content/collections.json', '/content/photo-sources.json', '/routes/geo-tracks.json', '/discover/seed-tours.json'];
+const CONTENT_ASSETS = ['/content/routes.json', '/content/stories.json', '/content/collections.json', '/content/photo-sources.json', '/content/locales.json', '/content/practical/hampi-heritage-trail.json', '/content/practical/thanjavur-living-heritage.json', '/content/practical/auroville-explorer.json', '/routes/geo-tracks.json', '/discover/seed-tours.json'];
 
 const isContent = (url) => url.pathname.startsWith('/content/') || url.pathname.startsWith('/discover/') || url.pathname.startsWith('/routes/');
 const isMedia = (url) => url.pathname.startsWith('/Images/');

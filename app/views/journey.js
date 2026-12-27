@@ -13,16 +13,17 @@ import * as Data from '../data.js';
 import * as Journey from '../journey-store.js';
 import * as Offline from '../offline-bundles.js';
 import { routePreview } from '../previews.js';
-import { routePath, sectionPath } from '../urls.js';
+import { routePath, sectionPath, PILOT_VISITOR_SIGNIN } from '../urls.js';
 import * as Seo from '../seo.js';
 import * as Account from '../account.js';
+import * as I18n from '../i18n.js';
 
 const TABS = [
-  { id: 'journey', label: 'My Journey', icon: 'compass' },
-  { id: 'saved', label: 'Saved Routes', icon: 'bookmark' },
-  { id: 'journal', label: 'Journal', icon: 'book' },
-  { id: 'downloads', label: 'Downloads', icon: 'download' },
-  { id: 'badges', label: 'Achievements', icon: 'award' },
+  { id: 'journey', key: 'nav_journey', label: 'My Journey', icon: 'compass' },
+  { id: 'saved', key: 'journey_tab_saved', label: 'Saved Routes', icon: 'bookmark' },
+  { id: 'journal', key: 'journey_tab_journal', label: 'Journal', icon: 'book' },
+  { id: 'downloads', key: 'journey_tab_downloads', label: 'Downloads', icon: 'download' },
+  { id: 'badges', key: 'journey_tab_badges', label: 'Achievements', icon: 'award' },
 ];
 
 const dateLabel = (iso) => {
@@ -73,19 +74,19 @@ function savedCard(entry, route) {
     <div class="journey-card-media">
       ${entry.photo ? picture(entry.photo, { sizes: '220px', alt: '', ratio: '4 / 3' }) : '<span class="photo photo-missing"></span>'}
       ${preview ? `<span class="journey-card-map">${preview}</span>` : ''}
-      <span class="journey-card-flag">${icon('bookmark')} Saved</span>
+      <span class="journey-card-flag">${icon('bookmark')} ${escapeHtml(I18n.t('ctrl_saved', 'Saved'))}</span>
     </div>
     <div class="journey-card-body">
-      <strong>${escapeHtml(entry.name)}</strong>
-      <small>${escapeHtml(entry.location || '')}</small>
+      <strong${I18n.contentLangAttr()}>${escapeHtml(entry.name)}</strong>
+      <small${I18n.contentLangAttr()}>${escapeHtml(entry.location || '')}</small>
       <span class="route-card-metrics">
         ${distanceM ? `<span>${icon('walk')}${escapeHtml(Data.formatDistance(distanceM))}</span>` : ''}
         ${durationMin ? `<span>${icon('clock')}${escapeHtml(Data.formatDuration(durationMin))}</span>` : ''}
-        ${entry.stops ? `<span>${icon('pin')}${entry.stops} stops</span>` : ''}
+        ${entry.stops ? `<span>${icon('pin')}${entry.stops} ${escapeHtml(I18n.t('flt_stops_word', 'stops'))}</span>` : ''}
       </span>
       <div class="journey-card-actions">
-        <a class="text-link" href="${routePath(entry.slug)}" data-route="${escapeHtml(entry.slug)}">View route ${icon('arrow')}</a>
-        <button type="button" class="icon-button" data-journey-unsave="${escapeHtml(entry.slug)}" aria-label="Remove ${escapeHtml(entry.name)} from saved">${icon('trash')}</button>
+        <a class="text-link" href="${routePath(entry.slug)}" data-route="${escapeHtml(entry.slug)}">${escapeHtml(I18n.t('ctrl_view_route', 'View route'))} ${icon('arrow')}</a>
+        <button type="button" class="icon-button" data-journey-unsave="${escapeHtml(entry.slug)}" aria-label="${escapeHtml(I18n.t('flt_remove', 'Remove'))} ${escapeHtml(entry.name)}">${icon('trash')}</button>
       </div>
     </div>
   </article>`;
@@ -96,16 +97,16 @@ function walkCard(entry, route) {
   return `<article class="journey-card is-complete">
     <div class="journey-card-media">
       ${entry.photo ? picture(entry.photo, { sizes: '220px', alt: '', ratio: '4 / 3' }) : '<span class="photo photo-missing"></span>'}
-      <span class="journey-card-flag is-done">${icon('check')} Completed</span>
+      <span class="journey-card-flag is-done">${icon('check')} ${escapeHtml(I18n.t('journey_completed', 'Completed'))}</span>
     </div>
     <div class="journey-card-body">
-      <strong>${escapeHtml(entry.name)}</strong>
-      <small>${escapeHtml(entry.location || '')} · ${escapeHtml(dateLabel(entry.completedAt))}</small>
+      <strong${I18n.contentLangAttr()}>${escapeHtml(entry.name)}</strong>
+      <small${I18n.contentLangAttr()}>${escapeHtml(entry.location || '')} · ${escapeHtml(dateLabel(entry.completedAt))}</small>
       <span class="route-card-metrics">
         ${distanceM ? `<span>${icon('walk')}${escapeHtml(Data.formatDistance(distanceM))}</span>` : ''}
-        ${entry.stops ? `<span>${icon('pin')}${entry.stops} stops</span>` : ''}
+        ${entry.stops ? `<span>${icon('pin')}${entry.stops} ${escapeHtml(I18n.t('flt_stops_word', 'stops'))}</span>` : ''}
       </span>
-      <a class="text-link" href="${routePath(entry.slug)}" data-route="${escapeHtml(entry.slug)}">Revisit ${icon('arrow')}</a>
+      <a class="text-link" href="${routePath(entry.slug)}" data-route="${escapeHtml(entry.slug)}">${escapeHtml(I18n.t('journey_revisit', 'Revisit'))} ${icon('arrow')}</a>
     </div>
   </article>`;
 }
@@ -140,14 +141,17 @@ export async function renderBody({ breadcrumb = 'My Journey' } = {}) {
   const bySlug = new Map(routes.map((route) => [route.slug, route]));
   const target = Math.max(5, Math.ceil((totals.walksCompleted + 1) / 5) * 5);
 
+  const cLang = I18n.contentLangAttr();
+  const crumbLabel = breadcrumb === 'My Journey' ? I18n.t('nav_journey', 'My Journey') : breadcrumb;
   return `<div class="journey">
     ${Journey.persistenceNote() && !globalThis.__NAARAD_PRERENDER__
     ? `<p class="journey-unsaved" role="status">${Journey.persistenceNote()}</p>` : ''}
     <header class="journey-hero dither-band" data-dither="sand">
       <div class="journey-hero-copy">
-        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/" data-view="home">Home</a>${icon('chevron')}<b aria-current="page">${escapeHtml(breadcrumb)}</b></nav>
-        <h1 class="display">${breadcrumb === 'Profile' ? 'Your profile' : 'My Journey'} <br><span class="accent">More than places.</span></h1>
-        <p class="lede">Your walks, stories and notes in one place. Everything here is kept on this device.</p>
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/" data-view="home">${escapeHtml(I18n.t('journey_home', 'Home'))}</a>${icon('chevron')}<b aria-current="page">${escapeHtml(crumbLabel)}</b></nav>
+        <h1 class="display"${cLang}>${breadcrumb === 'Profile' ? 'Your profile' : escapeHtml(I18n.t('nav_journey', 'My Journey'))} <br><span class="accent">More than places.</span></h1>
+        <p class="lede"${cLang}>Your walks, stories and notes in one place. Everything here is kept on this device.</p>
+        ${I18n.localeNotice()}
       </div>
       <div class="journey-hero-media">
         ${picture('india-traveller', {
@@ -161,7 +165,7 @@ export async function renderBody({ breadcrumb = 'My Journey' } = {}) {
 
     <div class="journey-tabs" role="tablist" aria-label="Journey sections">
       ${TABS.map((tab, index) => `<button type="button" role="tab" id="journey-tab-${tab.id}" aria-controls="journey-panel-${tab.id}" data-journey-tab="${tab.id}"
-        aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}">${icon(tab.icon)}<span>${tab.label}</span></button>`).join('')}
+        aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}">${icon(tab.icon)}<span>${escapeHtml(I18n.t(tab.key, tab.label))}</span></button>`).join('')}
     </div>
 
     <section class="journey-panel" id="journey-panel-journey" role="tabpanel" aria-labelledby="journey-tab-journey" data-journey-panel="journey">
@@ -181,7 +185,7 @@ export async function renderBody({ breadcrumb = 'My Journey' } = {}) {
       <div class="journey-section">
         <div class="section-head">
           <div><p class="eyebrow eyebrow-mark">Saved routes</p><h2 class="section-title">Places to explore next.</h2></div>
-          <div class="section-head-aside"><a class="button button-sm" href="${sectionPath('routes')}" data-view="routes">Browse routes ${icon('arrow')}</a></div>
+          <div class="section-head-aside"><a class="button button-sm" href="${sectionPath('routes')}" data-view="routes">${escapeHtml(I18n.t('journey_browse_routes', 'Browse routes'))} ${icon('arrow')}</a></div>
         </div>
         ${store.saved.length
     ? `<div class="journey-grid">${store.saved.slice(0, 3).map((entry) => savedCard(entry, bySlug.get(entry.slug))).join('')}</div>`
@@ -202,18 +206,18 @@ export async function renderBody({ breadcrumb = 'My Journey' } = {}) {
 
     <section class="journey-panel" id="journey-panel-journal" role="tabpanel" aria-labelledby="journey-tab-journal" data-journey-panel="journal" hidden>
       <form class="journal-form" data-journal-form>
-        <h2 class="eyebrow eyebrow-mark">Write a new entry</h2>
-        <label class="field"><span>Title</span><input type="text" name="title" required placeholder="Evening at the Stone Chariot"></label>
-        <label class="field"><span>Place</span><input type="text" name="place" placeholder="Hampi, Karnataka"></label>
-        <label class="field"><span>Note</span><textarea name="body" rows="4" placeholder="What you saw, heard or want to remember."></textarea></label>
-        <button type="submit" class="button button-primary button-sm">${icon('edit')} Save entry</button>
+        <h2 class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('journey_write_entry', 'Write a new entry'))}</h2>
+        <label class="field"><span>${escapeHtml(I18n.t('journey_field_title', 'Title'))}</span><input type="text" name="title" required placeholder="Evening at the Stone Chariot"></label>
+        <label class="field"><span>${escapeHtml(I18n.t('journey_field_place', 'Place'))}</span><input type="text" name="place" placeholder="Hampi, Karnataka"></label>
+        <label class="field"><span>${escapeHtml(I18n.t('journey_field_note', 'Note'))}</span><textarea name="body" rows="4" placeholder="What you saw, heard or want to remember."></textarea></label>
+        <button type="submit" class="button button-primary button-sm">${icon('edit')} ${escapeHtml(I18n.t('journey_save_entry', 'Save entry'))}</button>
       </form>
       ${store.journal.length ? `<ul class="journal-list">
         ${store.journal.map((entry) => `<li class="journal-note">
           <div class="journal-note-head"><b>${escapeHtml(entry.title)}</b><span>${escapeHtml(dateLabel(entry.createdAt))}</span></div>
           ${entry.place ? `<small>${escapeHtml(entry.place)}</small>` : ''}
           <p>${escapeHtml(entry.body)}</p>
-          <button type="button" class="icon-button" data-journal-delete="${escapeHtml(entry.id)}" aria-label="Delete note">${icon('trash')}</button>
+          <button type="button" class="icon-button" data-journal-delete="${escapeHtml(entry.id)}" aria-label="${escapeHtml(I18n.t('journey_delete_note', 'Delete note'))}">${icon('trash')}</button>
         </li>`).join('')}
       </ul>` : emptyPanel('No notes yet', 'Notes you write stay on this device.')}
     </section>
@@ -235,10 +239,15 @@ export async function renderBody({ breadcrumb = 'My Journey' } = {}) {
   </div>`;
 }
 
+function portalEntry() {
+  return `<div class="empty-state">${icon('compass')}<div><strong>${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))}</strong><p${I18n.contentLangAttr()}>An account on the Naarad app is for contributions and account controls. It does not sync your walk recaps: everything on this page stays on this device.</p><a class="button button-sm" href="${PILOT_VISITOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))} ${icon('arrow')}</a></div></div>`;
+}
+
 export async function render() {
   return `<div class="journey">
     ${Account.panel()}
     ${await renderBody()}
+    ${portalEntry()}
   </div>`;
 }
 

@@ -42,8 +42,10 @@
       var path = location.pathname, to = null;
       var old = path.match(/^\/(route|story)\/([^/]+)\/?$/);
       if (old) to = (old[1] === 'route' ? '/routes/' : '/stories/') + old[2] + '/';
-      else if (/^\/(explore|routes|stories|creators|journey|about)$/.test(path)) to = path + '/';
-      else if (/^\/(routes|stories)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/venue\/?$/.test(path)) to = '/venues/';
+      else if (/^\/(explore|routes|stories|collections|creators|venues|journey|about)$/.test(path)) to = path + '/';
+      else if (/^\/(routes|stories|collections)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/creators\/(media|moderation)$/.test(path)) to = path + '/';
       if (to) location.replace(to + location.search + location.hash);
     })();
   </script>
@@ -86,6 +88,7 @@
         <a id="nav-routes" href="/routes/" data-view="routes">Routes</a>
         <a id="nav-stories" href="/stories/" data-view="stories">Stories</a>
         <a id="nav-creators" href="/creators/" data-view="creators">Creators</a>
+        <a id="nav-venues" href="/venues/" data-view="venues">Venues</a>
         <a id="nav-journey" href="/journey/" data-view="journey" class="is-current" aria-current="page">My Journey</a>
         <a id="nav-about" href="/about/" data-view="about">About</a>
       </nav>
@@ -96,6 +99,11 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m15.8 15.8 4.4 4.4"></path></svg>
         </button>
       </form>
+      <select id="site-locale" class="locale-select" aria-label="Interface language" data-ui-locale="">
+        <option value="en">English</option>
+        <option value="hi" lang="hi">हिन्दी</option>
+        <option value="ta" lang="ta">தமிழ்</option>
+      </select>
       <a class="button button-primary header-cta" href="/explore/" data-view="explore">
         Start Exploring
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg>
@@ -112,6 +120,7 @@
         <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/" data-view="home">Home</a><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5.5 6.5 6.5L9 18.5"></path></svg><b aria-current="page">My Journey</b></nav>
         <h1 class="display">My Journey <br><span class="accent">More than places.</span></h1>
         <p class="lede">Your walks, stories and notes in one place. Everything here is kept on this device.</p>
+        
       </div>
       <div class="journey-hero-media">
         <picture class="photo torn-left">
@@ -201,6 +210,7 @@
       <p class="data-note">Badges count what you have actually done on this device.</p>
     </section>
   </div>
+    <div class="empty-state"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="m14.8 9.2-1.6 4.2-4.2 1.6 1.6-4.2Z"></path></svg><div><strong>Visitor sign-in</strong><p>An account on the Naarad app is for contributions and account controls. It does not sync your walk recaps: everything on this page stays on this device.</p><a class="button button-sm" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a></div></div>
   </div></main>
 
     <footer class="site-footer dither-band" data-dither="navy">
@@ -213,6 +223,7 @@
         <a href="/routes/" data-view="routes">Routes</a>
         <a href="/stories/" data-view="stories">Stories</a>
         <a href="/creators/" data-view="creators">Creators</a>
+        <a href="/venues/" data-view="venues">Venues</a>
         <a href="/journey/" data-view="journey" class="is-current" aria-current="page">My Journey</a>
         <a href="/about/" data-view="about">About</a>
       </nav>

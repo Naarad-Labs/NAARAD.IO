@@ -174,7 +174,7 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus { outl
 /* ── Header ────────────────────────────────────────────────────── */
 .site-header {
   position: sticky; top: 0; z-index: 900; display: grid; align-items: center;
-  grid-template-columns: auto 1fr auto auto auto; gap: 22px;
+  grid-template-columns: auto 1fr auto auto auto; gap: 18px;
   padding: 11px max(clamp(16px, 2.4vw, 34px), env(safe-area-inset-right)) 11px max(clamp(16px, 2.4vw, 34px), env(safe-area-inset-left)); min-height: var(--header-h);
   background: rgba(248, 243, 233, .93); backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
@@ -196,6 +196,11 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus { outl
 .header-search:focus-within { outline: 3px solid var(--orange-bright); outline-offset: 3px; }
 .header-search button { display: grid; place-items: center; color: var(--ink-soft); }
 .header-cta { height: 44px; }
+.locale-select {
+  height: 40px; padding: 0 10px; border: 1px solid var(--field-edge); border-radius: 999px;
+  background: var(--paper-bright); color: var(--ink); font-size: var(--text-xs); font-weight: 600;
+}
+.locale-note { margin-top: 10px; }
 .header-avatar { display: flex; align-items: center; gap: 9px; font-size: var(--text-sm); font-weight: 600; }
 .header-avatar .avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: var(--white); font-weight: 700; }
 .menu-toggle { display: none; }
@@ -235,9 +240,11 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus { outl
   display: flex; gap: 14px; align-items: flex-start; padding: 20px 22px;
   border: 1px dashed var(--line-strong); border-radius: var(--radius); background: rgba(253, 250, 244, .7);
 }
+.empty-state > div { min-width: 0; }
 .empty-state .ico { width: 22px; height: 22px; color: var(--orange-text); }
 .empty-state strong { display: block; font-family: var(--serif); font-size: 17px; margin-bottom: 5px; }
 .empty-state p { font-size: var(--text-xs); line-height: 1.55; color: var(--ink-soft); }
+.empty-state .button { margin-top: 12px; }
 .load-error { display: grid; gap: 14px; place-content: center; min-height: 60vh; text-align: center; padding: 40px; }
 
 
@@ -366,18 +373,21 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus { outl
 
 /* ── Responsive shell ──────────────────────────────────────────── */
 @media (max-width: 1240px) {
-  .header-search { width: 190px; }
-  .primary-nav { gap: 16px; }
+  .site-header { gap: 10px; }
+  .header-search { width: min(160px, 14vw); }
+  .primary-nav { gap: 10px; }
+  .header-cta { padding: 0 14px; }
 }
 @media (max-width: 1023px) {
   :root { --header-h: 66px; }
-  .site-header { grid-template-columns: auto 1fr auto; gap: 12px; }
+  .site-header { grid-template-columns: auto 1fr auto; gap: 10px; }
+  .locale-select { justify-self: end; min-height: 44px; }
   .primary-nav {
     position: absolute; top: 100%; left: 0; right: 0; display: none; flex-direction: column; gap: 0;
     padding: 8px 20px 18px; background: var(--paper-bright); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-md);
   }
   .site-header.nav-open .primary-nav { display: flex; }
-  .primary-nav a { padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .primary-nav a { min-height: 44px; padding: 11px 0; border-bottom: 1px solid var(--line); }
   .primary-nav a.is-current { border-bottom-color: var(--line); }
   .header-search, .header-cta { display: none; }
   .menu-toggle { display: inline-grid; place-items: center; width: 44px; height: 44px; }
@@ -392,8 +402,10 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus { outl
 
 /* A phone is used with a thumb: what can be tapped is 44px each way. */
 @media (max-width: 639px) {
+  .button { max-width: 100%; white-space: normal; text-align: center; padding: 10px 18px; }
   .button-sm { min-height: 44px; }
   .icon-button { width: 44px; height: 44px; }
+  .empty-state { padding: 16px; gap: 12px; }
   a.text-link { min-height: 44px; }
   .site-footer nav { gap: 0 22px; }
   .site-footer nav a, .breadcrumb a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
@@ -471,7 +483,7 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus { outl
 .photo-missing { display: block; min-height: 90px; background: var(--paper-deep); }
 
 /* ── Breadcrumbs and bylines (route, story, journey) ───────────── */
-.breadcrumb { display: flex; align-items: center; gap: 6px; margin-bottom: 20px; font-size: var(--text-xs); color: var(--ink-muted); }
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 20px; font-size: var(--text-xs); color: var(--ink-muted); }
 .breadcrumb .ico { width: 13px; height: 13px; stroke-width: 2; }
 @media (hover: hover) { .breadcrumb a:hover { color: var(--orange-text); } }
 .breadcrumb b { color: var(--ink); font-weight: 600; }

@@ -17,9 +17,56 @@
  */
 
 export const ORIGIN = 'https://naarad.io';
+export const PILOT_ORIGIN = 'https://app.naarad.io';
+export const PILOT_VISITOR_SIGNIN = `${PILOT_ORIGIN}/journey/?accounts=on`;
+export const PILOT_CREATOR_SIGNIN = `${PILOT_ORIGIN}/creators/?accounts=on`;
+export const PILOT_VENUE_PORTAL = `${PILOT_ORIGIN}/venue/?account=on`;
 
-/** Sections with one page each, under /<name>/. */
-export const SECTIONS = ['explore', 'routes', 'stories', 'creators', 'journey', 'about'];
+export const SECTIONS = ['explore', 'routes', 'stories', 'creators', 'venues', 'journey', 'about'];
+
+const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/i;
+const STRIP_RETURN = new Set(['accounts', 'account', 'offline-bundles']);
+
+export const isValidSlug = (slug) => SLUG_RE.test(String(slug || ''));
+export const routeStatus = (route) => (route?.hasStops ? 'published' : 'preview');
+
+export function safeReturnPath(raw, origin = ORIGIN, fallback = '/explore/') {
+  const clean = String(raw || '').trim();
+  if (!clean) return fallback;
+  let base;
+  try { base = new URL(origin); } catch { return fallback; }
+  let target;
+  try { target = new URL(clean, base); } catch { return fallback; }
+  if (!/^https?:$/.test(target.protocol) || target.origin !== base.origin) return fallback;
+  for (const key of [...target.searchParams.keys()]) {
+    if (STRIP_RETURN.has(key.toLowerCase())) target.searchParams.delete(key);
+  }
+  const search = target.searchParams.toString();
+  return `${normalPath(target.pathname)}${search ? `?${search}` : ''}`;
+}
+
+export function pilotExploreUrl({ lang = null, acceptedLangs = [] } = {}) {
+  const url = new URL('/explore/', PILOT_ORIGIN);
+  const clean = String(lang || '').trim().toLowerCase();
+  if (clean && Array.isArray(acceptedLangs) && acceptedLangs.includes(clean)) url.searchParams.set('lang', clean);
+  return url.href;
+}
+
+export function pilotRouteUrl(route, { stop = null, lang = null, acceptsLang = false } = {}) {
+  const slug = String(route?.slug || '').trim();
+  if (!isValidSlug(slug)) return pilotExploreUrl();
+  const url = new URL(`/routes/${segment(slug)}/`, PILOT_ORIGIN);
+  const num = Number(stop);
+  if (route?.hasStops && Number.isInteger(num) && num > 1 && route.stops?.some((item) => item.order === num)) {
+    url.searchParams.set('stop', String(num));
+  }
+  const cleanLang = String(lang || '').trim().toLowerCase();
+  const published = route?.hasStops && Array.isArray(route?.languages) && route.languages.includes('en') ? ['en'] : [];
+  if (acceptsLang && cleanLang && published.includes(cleanLang)) {
+    url.searchParams.set('lang', cleanLang);
+  }
+  return url.href;
+}
 
 const segment = (slug) => encodeURIComponent(String(slug));
 
@@ -27,15 +74,19 @@ export const sectionPath = (name) => (name === 'home' ? '/' : `/${segment(name)}
 
 /** The catalogue, with its search filled in when there is a query. */
 export function cataloguePath(query = '', base = '/routes/', extra = {}) {
-  const params = new URLSearchParams(query ? { q: query } : {});
-  for (const [key, value] of Object.entries(extra || {})) params.set(key, value);
+  const clean = String(query || '').trim();
+  const params = new URLSearchParams(clean ? { q: clean } : {});
+  for (const [key, value] of Object.entries(extra || {})) {
+    if (value != null && String(value).trim() !== '') params.set(key, String(value).trim());
+  }
   const text = params.toString();
   return text ? `${base}?${text}` : base;
 }
 
-/** A route page. The first stop is the page itself, so it carries no query. */
 export function routePath(slug, stop = null) {
-  return `/routes/${segment(slug)}/${stop ? `?stop=${Number(stop)}` : ''}`;
+  const num = Number(stop);
+  const valid = Number.isInteger(num) && num > 0 ? num : null;
+  return `/routes/${segment(slug)}/${valid ? `?stop=${valid}` : ''}`;
 }
 
 export const storyPath = (slug) => `/stories/${segment(slug)}/`;
@@ -73,6 +124,8 @@ export function legacyTarget(url) {
     // The old header search sent its query to the homepage.
     if (params.get('q')) return cataloguePath(params.get('q')) + hash;
   }
+
+  if (/^\/venue\/?$/.test(path)) return sectionPath('venues') + hash;
 
   const old = path.match(/^\/(route|story)\/([^/]+)\/?$/);
   if (old) {

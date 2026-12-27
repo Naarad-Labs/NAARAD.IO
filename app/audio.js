@@ -11,8 +11,9 @@
  *             creator's recording
  */
 
-import { picture } from './media.js';
+import { picture, escapeHtml } from './media.js';
 import { icon } from './icons.js';
+import * as I18n from './i18n.js';
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
 const canRead = Boolean(synth);
@@ -219,25 +220,25 @@ function mount() {
   bar = document.createElement('div');
   bar.className = 'listen-bar';
   bar.setAttribute('role', 'region');
-  bar.setAttribute('aria-label', 'Audio player');
+  bar.setAttribute('aria-label', I18n.t('audio_player', 'Audio player'));
   bar.innerHTML = `
     <div class="listen-art"></div>
     <div class="listen-meta"><strong></strong><span></span><span class="listen-source-inline"></span></div>
     <span class="sr-only" role="status" data-audio="status"></span>
     <div class="listen-controls">
-      <button type="button" data-audio="back" class="listen-skip" aria-label="Back 15 seconds">${icon('back15')}<span>15</span></button>
+      <button type="button" data-audio="back" class="listen-skip" aria-label="${escapeHtml(I18n.t('audio_back15', 'Back 15 seconds'))}">${icon('back15')}<span>15</span></button>
       <button type="button" data-audio="toggle" class="listen-play"></button>
-      <button type="button" data-audio="forward" class="listen-skip" aria-label="Forward 15 seconds">${icon('forward15')}<span>15</span></button>
+      <button type="button" data-audio="forward" class="listen-skip" aria-label="${escapeHtml(I18n.t('audio_fwd15', 'Forward 15 seconds'))}">${icon('forward15')}<span>15</span></button>
     </div>
     <div class="listen-progress">
-      <input type="range" min="0" max="1000" value="0" data-audio="seek" aria-label="Seek">
+      <input type="range" min="0" max="1000" value="0" data-audio="seek" aria-label="${escapeHtml(I18n.t('audio_seek', 'Seek'))}">
       <span class="listen-time"></span>
     </div>
     <div class="listen-aside">
       <span class="listen-source"></span>
       <button type="button" data-audio="rate" class="listen-rate"></button>
-      <span class="listen-next" hidden>${icon('list')}<span><small>Up next</small><b></b></span></span>
-      <button type="button" data-audio="close" class="icon-button listen-close" aria-label="Close player">${icon('close')}</button>
+      <span class="listen-next" hidden>${icon('list')}<span><small>${escapeHtml(I18n.t('audio_up_next', 'Up next'))}</small><b></b></span></span>
+      <button type="button" data-audio="close" class="icon-button listen-close" aria-label="${escapeHtml(I18n.t('audio_close', 'Close player'))}">${icon('close')}</button>
     </div>`;
   // Before the footer in the document, so a keyboard or screen-reader visitor meets the player right after the page
   // content instead of after every footer link. It is fixed to the screen, so where it sits in the markup changes nothing visually.
@@ -308,7 +309,7 @@ function update() {
   setText(parts.subtitle, [queue.length > 1 ? `Stop ${index + 1} of ${queue.length}` : '', item.subtitle || ''].filter(Boolean).join(' · '));
   if (shown?.playing !== playing) {
     parts.toggle.innerHTML = icon(playing ? 'pause' : 'play');
-    parts.toggle.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    parts.toggle.setAttribute('aria-label', playing ? I18n.t('audio_pause', 'Pause') : I18n.t('audio_play', 'Play'));
   }
   // Said aloud by screen readers only when the stop or the playing state changes, never on progress ticks.
   if (shown?.id !== item.id || shown?.playing !== playing) {
@@ -321,14 +322,27 @@ function update() {
   parts.seek.disabled = mode === 'read';
   setText(parts.time, `${timeLabel(elapsed)} / ${timeLabel(duration)}`);
   // The label says what is really speaking. It never claims a creator recording unless one is playing.
-  const sourceLabel = mode === 'read' ? 'Read aloud by your device' : mode === 'recorded' ? 'Creator recording' : 'Nothing playing';
+  const sourceLabel = mode === 'read' ? I18n.t('audio_read_device', 'Read aloud by your device') : mode === 'recorded' ? I18n.t('audio_recorded', 'Creator recording') : I18n.t('audio_idle', 'Nothing playing');
   setText(parts.source, sourceLabel);
   // The phone line is narrow and ends in an ellipsis, so it uses the shorter wording.
-  setText(parts.sourceInline, mode === 'read' ? 'Read by your device' : sourceLabel);
+  setText(parts.sourceInline, mode === 'read' ? I18n.t('audio_read_device_short', 'Read by your device') : sourceLabel);
   setText(parts.rate, `${rate}x`);
   parts.rate.setAttribute('aria-label', `Playback speed, ${rate}x`);
   parts.next.hidden = !upNext;
   if (upNext) setText(parts.nextTitle, upNext.title);
+}
+
+export function refreshLocale() {
+  if (!bar || !parts) return;
+  bar.setAttribute('aria-label', I18n.t('audio_player', 'Audio player'));
+  bar.querySelector('[data-audio="back"]')?.setAttribute('aria-label', I18n.t('audio_back15', 'Back 15 seconds'));
+  bar.querySelector('[data-audio="forward"]')?.setAttribute('aria-label', I18n.t('audio_fwd15', 'Forward 15 seconds'));
+  parts.seek?.setAttribute('aria-label', I18n.t('audio_seek', 'Seek'));
+  bar.querySelector('[data-audio="close"]')?.setAttribute('aria-label', I18n.t('audio_close', 'Close player'));
+  const upNext = bar.querySelector('.listen-next small');
+  if (upNext) setText(upNext, I18n.t('audio_up_next', 'Up next'));
+  parts.toggle?.setAttribute('aria-label', playing ? I18n.t('audio_pause', 'Pause') : I18n.t('audio_play', 'Play'));
+  update();
 }
 
 /** Can this device read a story aloud when no recording exists? */

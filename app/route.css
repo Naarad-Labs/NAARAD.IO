@@ -209,6 +209,21 @@
 .overview-copy .chip-list { margin-top: 16px; }
 .overview-geometry { padding: 16px 18px; border-left: 2px solid var(--orange); background: var(--paper-deep); border-radius: 0 var(--radius) var(--radius) 0; }
 .overview-geometry h3 { margin-bottom: 7px; }
+.route-access { width: min(100% - 48px, var(--wrap)); margin: 28px auto 0; padding-top: 24px; border-top: 1px solid var(--line); scroll-margin-top: calc(var(--header-h) + 16px + var(--route-bar-h, 58px)); }
+.route-access-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 16px; }
+.route-access-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.route-access-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--paper-bright); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.route-access-card h3 { font-size: 20px; line-height: 1.25; }
+.route-access-card > p { font-size: var(--text-sm); line-height: 1.6; color: var(--ink-soft); }
+.route-access-list { display: grid; gap: 10px; font-size: var(--text-sm); line-height: 1.55; color: var(--ink-soft); }
+.route-access-list b { color: var(--ink); }
+.route-portals { width: min(100% - 48px, var(--wrap)); margin: 32px auto 0; padding-top: 26px; border-top: 1px solid var(--line); }
+.route-portals > .eyebrow { margin-bottom: 16px; }
+.route-portal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.route-portal-card { display: flex; flex-direction: column; gap: 8px; padding: 20px; background: var(--paper-bright); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.route-portal-card h3 { font-size: 20px; line-height: 1.25; }
+.route-portal-card p { font-size: var(--text-sm); line-height: 1.55; color: var(--ink-soft); }
+.route-portal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: auto; padding-top: 8px; }
 .route-related { width: min(100% - 48px, var(--wrap)); margin: 46px auto 0; }
 .route-card-grid.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
@@ -236,7 +251,7 @@
   .route-facts .metric:nth-last-child(-n+2) { border-bottom: 0; }
   .route-workspace { grid-template-columns: 1fr; }
   .stop-rail { position: static; max-height: none; }
-  .route-overview { grid-template-columns: 1fr; }
+  .route-overview, .route-access-grid, .route-portal-grid { grid-template-columns: 1fr; }
 }
 
 /* ── Phone: the map leads, the story rides in a sheet ──────────── */
@@ -255,6 +270,10 @@
   .stop-rail { order: 6; }
   .route-glance { order: 7; }
   .route-overview { order: 8; }
+  .route-access { order: 8; }
+  .route-photos { order: 8; }
+  .route-collections { order: 8; }
+  .route-portals { order: 8; }
   .route-related { order: 9; }
   .route-bar-actions { order: 10; }
 
@@ -283,7 +302,7 @@
   .route-lede { font-size: 15px; }
   .breadcrumb { margin-bottom: 12px; }
 
-  .route-facts, .stop-panel, .stop-rail, .route-glance, .route-overview, .route-related {
+  .route-facts, .stop-panel, .stop-rail, .route-glance, .route-overview, .route-access, .route-photos, .route-collections, .route-portals, .route-related {
     width: calc(100% - 28px); margin-inline: auto;
   }
   .route-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; }
@@ -303,24 +322,29 @@
   .route-tabs a { flex: 0 0 auto; min-height: 44px; padding: 0 13px; font-size: var(--text-xs); }
   .route-bar-actions {
     position: fixed; left: 0; right: 0; bottom: var(--player-h); z-index: 700;
-    padding: 9px max(14px, env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    padding: 9px max(12px, env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     background: rgba(253, 250, 244, .97); backdrop-filter: blur(10px);
-    border-top: 1px solid var(--line); gap: 8px;
+    border-top: 1px solid var(--line); gap: 6px;
   }
-  .route-bar-actions .button { flex: 1; min-height: 44px; }
-  .route-bar-actions .button-primary { flex: 1.4; }
+  .route-bar-actions .button { flex: 1 1 0; min-width: 44px; min-height: 44px; padding: 0 10px; white-space: nowrap; }
+  .route-bar-actions .button-primary { flex: 1.35 1 0; }
   body[data-view='route'] { padding-bottom: calc(var(--player-h) + 72px); }
-  /* While the player is open it is the one bar at the bottom: the action bar steps aside instead of stacking above it.
-     Share and Save come back when the player is closed. */
   body:has(.listen-bar) .route-bar-actions { display: none; }
   body[data-view='route']:has(.listen-bar) { padding-bottom: var(--player-h); }
 
   .stop-panel { margin-top: 14px; padding: 18px 16px 22px; }
+  .stop-panel-head { flex-wrap: wrap; gap: 8px 14px; }
+  .route-portal-actions .button { width: 100%; }
   .stop-tabs { gap: 16px; }
   .stop-tabs button { min-height: 44px; }
   .stop-item { grid-template-columns: 24px 48px 1fr; }
   .glance-elevation .elevation-svg { height: 130px; }
   .route-card-grid.is-three { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 479px) {
+  .route-bar-actions .route-share-btn, .route-bar-actions .route-copy-link { flex: 0 0 44px; padding: 0; }
+  .route-bar-actions .route-share-btn span, .route-bar-actions .route-copy-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* ── Phone in landscape (roadmap 201) ─────────────────────────────

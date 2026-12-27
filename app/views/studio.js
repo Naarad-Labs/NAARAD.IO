@@ -15,10 +15,11 @@ import { icon } from '../icons.js';
 import * as Data from '../data.js';
 import { routePreview } from '../previews.js';
 import * as Drafts from '../studio-store.js';
-import { routePath, sectionPath } from '../urls.js';
+import { routePath, sectionPath, PILOT_CREATOR_SIGNIN } from '../urls.js';
 import * as Seo from '../seo.js';
 import * as Account from '../account.js';
 import * as Journey from '../views/journey.js';
+import * as I18n from '../i18n.js';
 
 const STEPS = [
   { id: 'upload', label: 'Upload' },
@@ -216,6 +217,10 @@ function draftTable(drafts) {
   </section>`;
 }
 
+function portalEntry() {
+  return `<div class="empty-state">${icon('users')}<div><strong>${escapeHtml(I18n.t('ctrl_creator_signin', 'Creator Studio sign-in'))}</strong><p${I18n.contentLangAttr()}>Sign in on the Naarad app to submit stories for review. Local drafts on this page stay in this browser.</p><a class="button button-sm" href="${PILOT_CREATOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_studio_signin_alt', 'Sign in to Creator Studio'))} ${icon('arrow')}</a></div></div>`;
+}
+
 export async function render(context = {}) {
   const activeNav = context.studioNav || 'create';
   if (activeNav === 'profile') {
@@ -223,6 +228,7 @@ export async function render(context = {}) {
       ${sidebar('profile')}
       <div class="studio-main">
         ${Account.panel()}
+        ${portalEntry()}
         ${await Journey.renderBody({ breadcrumb: 'Profile' })}
       </div>
     </div>`;
@@ -238,6 +244,7 @@ export async function render(context = {}) {
     ${sidebar(activeNav)}
     <div class="studio-main">
       ${Account.panel()}
+      ${portalEntry()}
       <header class="studio-hero">
         <div class="studio-hero-copy">
           <p class="eyebrow eyebrow-mark">Creator Studio</p>

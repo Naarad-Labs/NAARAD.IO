@@ -44,12 +44,14 @@ export function findBuiltPages(rootDir) {
   const pages = [];
   const htmlFiles = [];
   
-  // Find all HTML files with the marker
+  const skipDirs = new Set(['node_modules', '.git', '.claude', 'replica', 'docs', 'test-results']);
+
   const scanDirectory = (dir) => {
     const entries = fs.readdirSync(dir, { withFileTypes: true });
     for (const entry of entries) {
       const fullPath = path.join(dir, entry.name);
       if (entry.isDirectory()) {
+        if (skipDirs.has(entry.name)) continue;
         scanDirectory(fullPath);
       } else if (entry.isFile() && entry.name.endsWith('.html')) {
         try {
@@ -58,7 +60,6 @@ export function findBuiltPages(rootDir) {
             htmlFiles.push(fullPath);
           }
         } catch {
-          // Skip unreadable files
         }
       }
     }
@@ -66,12 +67,10 @@ export function findBuiltPages(rootDir) {
   
   scanDirectory(rootDir);
   
-  // Convert file paths to URLs and addresses
   for (const filePath of htmlFiles) {
-    const relativePath = path.relative(rootDir, filePath);
+    const relativePath = path.relative(rootDir, filePath).replace(/\\/g, '/');
     const url = new URL(relativePath, ORIGIN).href;
     
-    // Convert file path to address
     let address;
     if (relativePath === 'index.html') {
       address = '/';
@@ -79,7 +78,6 @@ export function findBuiltPages(rootDir) {
       address = normalPath('/' + relativePath);
     }
     
-    // Skip 404 page
     if (relativePath === '404.html') {
       continue;
     }

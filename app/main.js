@@ -31,6 +31,8 @@ import * as Lightbox from './lightbox.js';
 import { downloadGpx } from './gpx.js';
 import './elevation-cursor.js';
 import * as Urls from './urls.js';
+import { publicShareUrl, shareLink, copyLink } from './share.js';
+import * as I18n from './i18n.js';
 import { SITE_NAME, CARD_WIDTH, CARD_HEIGHT, cardPath } from './seo.js';
 import * as MediaLibrary from './views/media-library.js';
 import * as Moderation from './views/moderation.js';
@@ -81,21 +83,110 @@ const pushAddress = (address, leftAt) => {
 };
 const replaceAddress = (address) => { history.replaceState(history.state, '', address); here = location.pathname + location.search; };
 
-/* A pre-rendered catalogue can be typed into before the script arrives; what
-   the visitor already typed or ticked still counts once it has. */
-async function syncCatalogue() {
+const syncAddress = (address, push = false) => {
+  if (!address || address === location.pathname + location.search) return;
+  if (push) pushAddress(address, window.scrollY);
+  else replaceAddress(address);
+};
+
+async function syncCatalogue(nav = {}) {
   const explore = await moduleFor('explore');
   const input = $('#catalogue-query');
-  explore.setFilters({
-    query: input?.value || '',
-    region: $('[data-filter-region]')?.value || 'all',
-    withStories: Boolean($('[data-filter-stories]')?.checked),
+  explore.onChange(({ push = false } = {}) => {
+    if (state.page?.name !== 'routes') return;
+    if (state.page?.address) syncAddress(state.page.address({ query: explore.currentQuery().trim() }), push);
   });
-  explore.onChange(() => {
-    if (state.page?.name !== 'routes') return;   // a late redraw must not rewrite another page's address
-    if (state.page?.address) replaceAddress(state.page.address({ query: explore.currentQuery().trim() }));
+  const restored = explore.restoreSavedFilters(Boolean(nav.hasParams || nav.fromHistory));
+  if (!restored) {
+    explore.setFilters({
+      query: input?.value || '',
+      region: $('[data-filter-region]')?.value || 'all',
+      collection: $('[data-filter="collection"]')?.value || 'all',
+      withStories: Boolean($('[data-filter-stories]')?.checked),
+    });
+  }
+  if (state.page?.address) syncAddress(state.page.address({ query: explore.currentQuery().trim() }), false);
+}
+
+async function syncCollections(nav = {}) {
+  const collection = await moduleFor('collection');
+  const input = $('#collection-query');
+  collection.onChange(({ push = false } = {}) => {
+    if (state.page?.name !== 'collections') return;
+    if (state.page?.address) syncAddress(state.page.address({ query: collection.currentQuery().trim() }), push);
   });
-  if (input?.value && state.page?.address) replaceAddress(state.page.address({ query: input.value.trim() }));
+  const restored = collection.restoreCollectionFilters(Boolean(nav.hasParams || nav.fromHistory));
+  if (!restored && input?.value && input.value !== collection.currentQuery()) collection.setCollectionQuery(input.value);
+  if (state.page?.address) syncAddress(state.page.address({ query: collection.currentQuery().trim() }), false);
+}
+
+async function syncItinerary(nav = {}) {
+  const discover = await moduleFor('discover');
+  discover.onItineraryChange(({ push = false } = {}) => {
+    if (state.page?.name !== 'explore') return;
+    if (state.page?.address) syncAddress(state.page.address(), push);
+  });
+  discover.restoreItinerary(Boolean(nav.hasParams || nav.fromHistory));
+}
+
+async function syncVenueChecklist() {
+  const info = await moduleFor('info');
+  const checks = info.readChecklist();
+  $$('[data-venue-check]').forEach((box) => { box.checked = Boolean(checks[box.dataset.venueCheck]); });
+  const progress = $('#venue-checklist-progress');
+  if (progress) progress.textContent = info.checklistProgressText(checks);
+  const reset = $('[data-venue-check-reset]');
+  if (reset) reset.hidden = !Object.values(checks).some(Boolean);
+}
+
+function applyShellLocale() {
+  const locale = I18n.getLocale();
+  document.documentElement.lang = locale;
+  const picker = $('#site-locale');
+  if (picker) {
+    picker.value = locale;
+    picker.setAttribute('aria-label', I18n.t('nav_lang', 'Interface language'));
+  }
+  const navLabels = {
+    explore: ['nav_explore', 'Explore'],
+    routes: ['nav_routes', 'Routes'],
+    stories: ['nav_stories', 'Stories'],
+    creators: ['nav_creators', 'Creators'],
+    venues: ['nav_venues', 'Venues'],
+    journey: ['nav_journey', 'My Journey'],
+    about: ['nav_about', 'About'],
+  };
+  for (const [view, [key, fallback]] of Object.entries(navLabels)) {
+    const label = I18n.t(key, fallback);
+    $$(`#primary-nav [data-view="${view}"], .site-footer nav [data-view="${view}"]`).forEach((link) => { link.textContent = label; });
+  }
+  const skip = $('.skip-link');
+  if (skip) skip.textContent = I18n.t('nav_skip', 'Skip to content');
+  const homeBrand = $('#nav-home');
+  if (homeBrand) homeBrand.setAttribute('aria-label', I18n.t('nav_home_aria', 'Naarad home'));
+  const footerBrand = $('.footer-brand');
+  if (footerBrand) footerBrand.setAttribute('aria-label', I18n.t('nav_home_aria', 'Naarad home'));
+  const primaryNav = $('#primary-nav');
+  if (primaryNav) primaryNav.setAttribute('aria-label', I18n.t('nav_main_aria', 'Main navigation'));
+  const footerNav = $('.site-footer nav');
+  if (footerNav) footerNav.setAttribute('aria-label', I18n.t('nav_footer_aria', 'Footer navigation'));
+  const searchForm = $('.header-search');
+  if (searchForm) searchForm.setAttribute('aria-label', I18n.t('nav_search_aria', 'Site search'));
+  const search = $('#route-search');
+  if (search) search.placeholder = I18n.t('nav_search_ph', 'Search places, routes, stories…');
+  const searchLabel = $('label[for="route-search"]');
+  if (searchLabel) searchLabel.textContent = I18n.t('nav_search_ph', 'Search places, routes and stories');
+  const searchBtn = $('.header-search button[type="submit"]');
+  if (searchBtn) searchBtn.setAttribute('aria-label', I18n.t('nav_search', 'Search'));
+  const menu = $('.menu-toggle');
+  if (menu) menu.setAttribute('aria-label', I18n.t('nav_menu', 'Menu'));
+  const cta = $('.header-cta');
+  if (cta) {
+    const svg = cta.querySelector('svg');
+    cta.textContent = `${I18n.t('nav_start', 'Start Exploring')} `;
+    if (svg) cta.append(svg);
+  }
+  Audio.refreshLocale();
 }
 
 /* Every page the site has. A page answers one fixed `path`, or a `prefix`
@@ -118,11 +209,13 @@ const PAGES = [
     name: 'routes', path: '/routes/', view: 'explore', nav: 'routes',
     context: catalogueContext,
     address: ({ query }) => Urls.cataloguePath(query, '/routes/', modules.explore?.filterParams?.()),
-    after: (context, current) => { syncCatalogue(); mountAtlasMap(current); },
+    after: (context, current, nav) => { syncCatalogue(nav); mountAtlasMap(current); },
   },
   {
-    // Where a visitor starts: themes, collections and a few routes. The catalogue is /routes/.
     name: 'explore', path: '/explore/', view: 'discover', nav: 'explore',
+    context: (url) => ({ params: url.searchParams }),
+    address: () => Urls.cataloguePath('', '/explore/', modules.discover?.itineraryParams?.()),
+    after: (context, current, nav) => syncItinerary(nav),
   },
   {
     name: 'route', prefix: '/routes/', view: 'route', nav: 'routes', body: 'route',
@@ -130,7 +223,7 @@ const PAGES = [
       const route = await Data.getRoute(slug);
       if (!route) return null;
       const asked = Number(url.searchParams.get('stop')) || null;
-      return { route, stop: Data.getStop(route, asked)?.order || route.stops[0]?.order || null };
+      return { route, stop: Data.getStop(route, asked)?.order || route.stops[0]?.order || null, from: url.searchParams.get('from') || null };
     },
     async list() {
       const routes = await Data.loadRoutes();
@@ -159,7 +252,9 @@ const PAGES = [
   },
   {
     name: 'collections', path: '/collections/', view: 'collection', nav: 'routes',
-    context: () => ({ indexOnly: true }),
+    context: (url) => ({ indexOnly: true, query: url.searchParams.get('q') || '', params: url.searchParams }),
+    address: ({ query }) => Urls.cataloguePath(query, '/collections/', modules.collection?.filterParams?.()),
+    after: (context, current, nav) => syncCollections(nav),
   },
   {
     name: 'collection', prefix: '/collections/', view: 'collection', nav: 'routes', body: 'collection',
@@ -172,9 +267,15 @@ const PAGES = [
     },
   },
   { name: 'creators', path: '/creators/', view: 'studio', nav: 'creators',
+    context: (url) => ({ studioNav: url.searchParams.get('profile') === '1' ? 'profile' : 'create' }),
     address: (context) => context.studioNav === 'profile' ? `${Urls.sectionPath('creators')}?profile=1` : Urls.sectionPath('creators') },
   { name: 'creators-media', path: '/creators/media/', view: 'media-library', nav: 'creators' },
   { name: 'creators-moderation', path: '/creators/moderation/', view: 'moderation', nav: 'creators' },
+  {
+    name: 'venues', path: '/venues/', view: 'info', nav: 'venues',
+    context: () => ({ view: 'venues' }),
+    after: () => syncVenueChecklist(),
+  },
   { name: 'journey', path: '/journey/', view: 'journey', nav: 'journey' },
   {
     name: 'about', path: '/about/', view: 'info', nav: 'about',
@@ -370,8 +471,8 @@ function showError(message) {
   shell.innerHTML = `<section class="load-error">
     <p class="eyebrow eyebrow-mark">The atlas is resting</p>
     <h1 class="display">${escapeHtml(message)}</h1>
-    <p class="lede">Check your connection and try again.</p>
-    <button class="button button-primary" type="button" id="retry-load">Try again</button>
+    <p class="lede">${escapeHtml(I18n.t('err_offline_retry', 'Check your connection and try again.'))}</p>
+    <button class="button button-primary" type="button" id="retry-load">${escapeHtml(I18n.t('err_try_again', 'Try again'))}</button>
   </section>`;
   $('#retry-load')?.addEventListener('click', () => location.reload());
 }
@@ -394,7 +495,7 @@ function drawn(markup) {
  */
 async function prepare(view, context = {}) {
   await loadStylesheet(view.stylesheet || view.meta?.stylesheet);
-  const markup = context.indexOnly ? await view.renderIndex() : await view.render(context);
+  const markup = context.indexOnly ? await view.renderIndex(context) : await view.render(context);
   const describe = context.indexOnly ? view.indexMeta : view.meta;
   const meta = await (typeof describe === 'function' ? describe(context) : describe);
   return { markup, meta };
@@ -471,7 +572,7 @@ function anchorId(hash) {
  * is only tidied in place (a dropped ?stop=1, an added trailing slash).
  * `scrollY` is where the page opens: the top, or where Back left it.
  */
-async function show(url, { push = true, boot = false, scrollY = 0 } = {}) {
+async function show(url, { push = true, boot = false, scrollY = 0, fromHistory = false } = {}) {
   const current = ++generation;
   const match = resolve(url);
   let page = match?.page || NOT_FOUND;
@@ -529,7 +630,7 @@ async function show(url, { push = true, boot = false, scrollY = 0 } = {}) {
     window.__NAARAD_META__ = meta;
     return;
   }
-  page.after?.(context, current);
+  page.after?.(context, current, { hasParams: Boolean(url.search), fromHistory });
 }
 
 /**
@@ -597,7 +698,8 @@ async function mountAtlasMap(current) {
     document.addEventListener('catalogue:filtered', follow);
     document.addEventListener('catalogue:near', near);
     map = { destroy() { document.removeEventListener('catalogue:filtered', follow); document.removeEventListener('catalogue:near', near); atlas.destroy(); } };
-    await syncCatalogue();
+    const explore = await moduleFor('explore');
+    atlas.update(explore.filteredRoutes().map((route) => route.slug));
   } catch (error) {
     console.error('Atlas unavailable', error);
   }
@@ -617,7 +719,7 @@ function showMapLayer(layer) {
   if (!button) return;
   button.setAttribute('aria-pressed', String(layer === 'satellite'));
   const label = button.querySelector('span');
-  if (label) label.textContent = layer === 'satellite' ? 'Satellite' : 'Street';
+  if (label) label.textContent = layer === 'satellite' ? I18n.t('map_satellite', 'Satellite') : I18n.t('map_street', 'Street');
 }
 
 async function mountMap(route, current) {
@@ -692,10 +794,13 @@ async function selectStop(order) {
     item.setAttribute('aria-current', String(active));
   });
   map?.selectStop?.(stop.order);
-  // One short line for screen readers; the whole story is not re-read. This region stays in the page when the panel is replaced.
   const status = $('[data-stop-status]');
   if (status) status.textContent = `Stop ${stop.order} of ${state.route.stops.length}: ${stop.name}`;
-  replaceAddress(state.page.address({ route: state.route, stop: stop.order }));
+  const nextAddress = state.page.address({ route: state.route, stop: stop.order });
+  $$('.route-bar-actions [data-share-url]').forEach((node) => { node.dataset.shareUrl = nextAddress; });
+  const pilotLink = $('[data-pilot-route-link]') || $('.route-access a[href^="https://app.naarad.io/routes/"]');
+  if (pilotLink) pilotLink.href = Urls.pilotRouteUrl(state.route, { stop: stop.order });
+  replaceAddress(nextAddress);
 }
 
 /* ── Listening ──────────────────────────────────────────────────── */
@@ -728,7 +833,7 @@ function walkButton(on) {
   if (!button) return;
   button.setAttribute('aria-pressed', String(on));
   const label = $('span', button);
-  if (label) label.textContent = on ? 'Stop walking' : 'Walk';
+  if (label) label.textContent = on ? I18n.t('map_stop_walking', 'Stop walking') : I18n.t('map_walk', 'Walk');
 }
 
 function stopWalking(message) {
@@ -766,7 +871,7 @@ async function toggleWalking() {
 function listen(order) {
   if (!state.route?.stops?.length) return false;
   if (!Audio.readAloudAvailable && !state.route.stops.some((stop) => stop.audio)) {
-    notify('This browser cannot read stories aloud. You can still read each stop below.');
+    notify(I18n.t('err_no_read_aloud', 'This browser cannot read stories aloud. You can still read each stop below.'));
     return false;
   }
   const queue = stopQueue(state.route);
@@ -806,13 +911,35 @@ function watchStoryScroll() {
 
 /* ── Sharing and journey actions ────────────────────────────────── */
 
-async function share(title) {
-  const url = location.href;
-  if (navigator.share) {
-    try { await navigator.share({ title, url }); return; } catch { /* cancelled */ }
-  }
-  try { await navigator.clipboard.writeText(url); notify('Link copied.'); }
-  catch { notify('Could not copy the link.'); }
+function shareUrlFor(trigger) {
+  const raw = trigger?.dataset?.shareUrl
+    || (state.route ? Urls.routePath(state.route.slug, state.stop !== state.route.stops[0]?.order ? state.stop : null) : `${location.pathname}${location.search}`);
+  return publicShareUrl(raw, location.origin);
+}
+
+function flashCopied(button) {
+  const label = button?.querySelector('span');
+  if (!label) return;
+  const prev = button.dataset.copyLabel || label.textContent;
+  button.dataset.copyLabel = prev;
+  label.textContent = I18n.t('ctrl_copied', 'Copied');
+  clearTimeout(button._copyTimer);
+  button._copyTimer = setTimeout(() => { label.textContent = prev; }, 2200);
+}
+
+async function share(title, trigger) {
+  const url = shareUrlFor(trigger);
+  const result = await shareLink({ title, url });
+  if (result.method === 'cancelled' || result.method === 'native') return;
+  if (result.ok) { flashCopied(trigger); notify(I18n.t('err_copy_ok', 'Link copied.')); }
+  else notify(I18n.t('err_copy_fail', 'Could not copy the link.'));
+}
+
+async function copy(trigger) {
+  const url = shareUrlFor(trigger);
+  const result = await copyLink(url);
+  if (result.ok) { flashCopied(trigger); notify(I18n.t('err_copy_ok', 'Link copied.')); }
+  else notify(I18n.t('err_copy_fail', 'Could not copy the link.'));
 }
 
 function toggleSave(button) {
@@ -821,7 +948,7 @@ function toggleSave(button) {
   button.classList.toggle('is-saved', saved);
   button.setAttribute('aria-pressed', String(saved));
   const label = button.querySelector('span');
-  if (label) label.textContent = saved ? 'Saved' : 'Save';
+  if (label) label.textContent = saved ? I18n.t('ctrl_saved', 'Saved') : I18n.t('ctrl_save', 'Save');
   notify(saved ? `${state.route.name} saved to My Journey.` : 'Removed from My Journey.');
 }
 
@@ -905,8 +1032,9 @@ async function refreshStudio() {
   const current = generation;
   const mark = focusMark();
   const isJourney = state.page?.name === 'journey';
-  const view = isJourney ? await moduleFor('journey') : await moduleFor('studio');
-  const markup = await view.render(isJourney ? {} : { studioNav: state.studioNav || 'create' });
+  const isMedia = state.page?.name === 'creators-media';
+  const view = isJourney ? await moduleFor('journey') : isMedia ? await moduleFor('media-library') : await moduleFor('studio');
+  const markup = await view.render(isJourney || isMedia ? {} : { studioNav: state.studioNav || 'create' });
   if (current !== generation) return;
   shell.innerHTML = markup;
   // The keyboard stays on the same control; when a step replaces it (Next on the last step), on the step's heading.
@@ -994,9 +1122,10 @@ document.addEventListener('click', async (event) => {
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (action === 'listen-all' && state.route) { Audio.play(stopQueue(state.route), 0); return; }
   if (action === 'listen-story') { await listenStory(); return; }
-  if (action === 'gpx') { if (!downloadGpx(state.route)) notify('This route has no line to export yet.'); return; }
+  if (action === 'gpx') { if (!downloadGpx(state.route)) notify(I18n.t('err_no_line', 'This route has no line to export yet.')); return; }
   if (action === 'print') { window.print(); return; }
-  if (action === 'share') { await share(state.route?.name || state.story?.title || 'Naarad'); return; }
+  if (action === 'share') { await share(state.route?.name || state.story?.title || 'Naarad', event.target.closest('[data-action="share"]')); return; }
+  if (action === 'copy-link') { await copy(event.target.closest('[data-action="copy-link"]')); return; }
   if (action === 'save') { toggleSave(event.target.closest('[data-action="save"]')); return; }
   if (action === 'offline') { await toggleOffline(event.target.closest('[data-action="offline"]')); return; }
   if (action === 'start' && state.route) {
@@ -1020,7 +1149,7 @@ document.addEventListener('click', async (event) => {
     if (walked) Journey.completeWalk(state.route); else Journey.removeWalk(state.route.slug);
     button.setAttribute('aria-pressed', String(walked));
     const label = button.querySelector('span');
-    if (label) label.textContent = walked ? 'Marked as walked · undo' : 'Mark as walked';
+    if (label) label.textContent = walked ? I18n.t('ctrl_walked_undo', 'Marked as walked · undo') : I18n.t('ctrl_walked', 'Mark as walked');
     notify(walked ? `${state.route.name} marked as walked. It is in My Journey.` : `${state.route.name} is no longer marked as walked.`);
     return;
   }
@@ -1103,6 +1232,69 @@ document.addEventListener('click', async (event) => {
     return;
   }
 
+  const colCategory = event.target.closest('[data-collection-category]');
+  if (colCategory) {
+    const collection = await moduleFor('collection');
+    collection.setCollectionCategory(colCategory.dataset.collectionCategory);
+    return;
+  }
+
+  const colReset = event.target.closest('[data-collection-reset]');
+  if (colReset) {
+    const collection = await moduleFor('collection');
+    collection.resetCollectionFilters();
+    $('#collection-query')?.focus();
+    return;
+  }
+
+  const itineraryReset = event.target.closest('[data-itinerary-reset]');
+  if (itineraryReset) {
+    (await moduleFor('discover')).resetItinerary();
+    $('#itinerary-time')?.focus();
+    return;
+  }
+
+  const shortlistToggle = event.target.closest('[data-shortlist-toggle]');
+  if (shortlistToggle) {
+    const added = (await moduleFor('discover')).toggleShortlistItem(shortlistToggle.dataset.shortlistToggle);
+    notify(added ? I18n.t('err_shortlist_added', 'Added to shortlist on this device.') : I18n.t('err_shortlist_removed', 'Removed from shortlist.'));
+    return;
+  }
+
+  const shortlistRemove = event.target.closest('[data-shortlist-remove]');
+  if (shortlistRemove) {
+    (await moduleFor('discover')).removeShortlistItem(shortlistRemove.dataset.shortlistRemove);
+    notify(I18n.t('err_shortlist_removed', 'Removed from shortlist.'));
+    return;
+  }
+
+  const shortlistClear = event.target.closest('[data-shortlist-clear]');
+  if (shortlistClear) {
+    (await moduleFor('discover')).clearShortlistItems();
+    notify(I18n.t('err_shortlist_cleared', 'Shortlist cleared.'));
+    $('#itinerary-time')?.focus();
+    return;
+  }
+
+  const shortlistShare = event.target.closest('[data-shortlist-share]');
+  if (shortlistShare) {
+    const text = (await moduleFor('discover')).shareShortlistText(location.origin);
+    if (!text) return;
+    const result = text.includes('\n') ? await copyLink(text) : await shareLink({ title: 'Naarad route shortlist', url: text });
+    if (result.method === 'cancelled' || result.method === 'native') return;
+    if (result.ok) { flashCopied(shortlistShare); notify(I18n.t('err_shortlist_copied', 'Shortlist links copied.')); }
+    else notify(I18n.t('err_shortlist_copy_fail', 'Could not copy shortlist links.'));
+    return;
+  }
+
+  const venueReset = event.target.closest('[data-venue-check-reset]');
+  if (venueReset) {
+    (await moduleFor('info')).resetChecklist();
+    await syncVenueChecklist();
+    $('[data-venue-check]')?.focus();
+    return;
+  }
+
   const photoButton = event.target.closest('[data-photo-open]');
   if (photoButton) { Lightbox.open(photoButton); return; }
 
@@ -1128,12 +1320,13 @@ document.addEventListener('click', async (event) => {
   const navButton = event.target.closest('[data-studio-nav]');
   if (navButton) {
     const navId = navButton.dataset.studioNav;
-    if (navId === 'media') {
+    if (navId === 'create') {
+      await navigate(new URL(Urls.sectionPath('creators'), location.origin));
+    } else if (navId === 'media') {
       await navigate(new URL(Urls.sectionPath('creators') + 'media/', location.origin));
     } else if (navId === 'profile') {
       await navigate(new URL(Urls.sectionPath('creators') + '?profile=1', location.origin));
-    } else if (navId !== 'create') {
-      // Other nav items (stories, routes, settings) are disabled for now
+    } else {
       notify(`${navButton.textContent.trim()}: Coming later`);
     }
     return;
@@ -1145,6 +1338,7 @@ document.addEventListener('focusin', async (event) => {
   if (event.target.id === 'catalogue-query') (await moduleFor('explore')).addRecentSuggestions();
 });
 document.addEventListener('change', async (event) => {
+  await started;
   const filter = event.target.dataset?.filter;
   if (filter) (await moduleFor('explore')).setFilter(filter, event.target.value);
   if (event.target.id === 'catalogue-query') (await moduleFor('explore')).rememberSearch(event.target.value);
@@ -1162,10 +1356,14 @@ document.addEventListener('input', async (event) => {
   }
   if (target.id === 'catalogue-query') {
     const explore = await moduleFor('explore');
-    // The grid redraws once typing pauses, so a screen reader is not read the whole list for every letter.
     clearTimeout(filterTimer);
     filterTimer = setTimeout(() => explore.setQuery(target.value), 150);
-    // The search is part of the address, so a filtered catalogue can be shared.
+    if (state.page?.address) replaceAddress(state.page.address({ query: target.value.trim() }));
+  }
+  if (target.id === 'collection-query') {
+    const collection = await moduleFor('collection');
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => collection.setCollectionQuery(target.value), 150);
     if (state.page?.address) replaceAddress(state.page.address({ query: target.value.trim() }));
   }
   if (target.dataset.filterRegion !== undefined) {
@@ -1184,6 +1382,18 @@ document.addEventListener('input', async (event) => {
 document.addEventListener('change', async (event) => {
   await started;
   const target = event.target;
+  if (target.hasAttribute('data-ui-locale')) {
+    await I18n.setLocale(target.value);
+    applyShellLocale();
+    await show(new URL(location.href), { push: false, scrollY: window.scrollY, fromHistory: true });
+    return;
+  }
+  if (target.dataset.venueCheck) {
+    (await moduleFor('info')).toggleChecklistStep(target.dataset.venueCheck, target.checked);
+    await syncVenueChecklist();
+    return;
+  }
+  if (target.dataset.itinerary) (await moduleFor('discover')).setItineraryFilter(target.dataset.itinerary, target.value);
   if (target.dataset.studio === 'route') {
     const route = await Data.getRoute(target.value);
     Drafts.update({ routeSlug: route?.slug || null, routeName: route?.name || null, stopOrder: route?.stops?.[0]?.order || null });
@@ -1205,13 +1415,30 @@ document.addEventListener('change', async (event) => {
 });
 
 document.addEventListener('submit', async (event) => {
-  if (event.target.matches('.header-search')) {
-    // Without script the form sends ?q= to /routes/; with it, the same address.
+  if (event.target.matches('.header-search, .discover-search')) {
     event.preventDefault();
     await started;
-    const value = ($('#route-search')?.value || '').trim();
+    const value = (event.target.querySelector('input[name="q"]')?.value || '').trim();
     await navigate(new URL(Urls.cataloguePath(value), location.origin));
     $('#catalogue-query')?.focus();
+    return;
+  }
+  if (event.target.matches('[data-catalogue-search]')) {
+    event.preventDefault();
+    await started;
+    clearTimeout(filterTimer);
+    const explore = await moduleFor('explore');
+    const value = $('#catalogue-query')?.value || '';
+    explore.setQuery(value);
+    explore.rememberSearch(value);
+    return;
+  }
+  if (event.target.matches('[data-collection-search]')) {
+    event.preventDefault();
+    await started;
+    clearTimeout(filterTimer);
+    const collection = await moduleFor('collection');
+    collection.setCollectionQuery($('#collection-query')?.value || '');
     return;
   }
   if (event.target.matches('[data-account-form]')) {
@@ -1283,7 +1510,7 @@ window.addEventListener('popstate', () => {
   // Back and Forward return to where that entry was left (see pushAddress).
   const saved = history.state?.scrollY;
   if (moved) {
-    navigate(new URL(location.href), { push: false, scrollY: Number.isFinite(saved) ? saved : 0 });
+    navigate(new URL(location.href), { push: false, scrollY: Number.isFinite(saved) ? saved : 0, fromHistory: true });
   } else if (Number.isFinite(saved)) {
     window.scrollTo({ top: saved, left: 0, behavior: 'instant' });       // only the #fragment changed
   } else if (location.hash) {
@@ -1313,7 +1540,13 @@ async function boot() {
   const settle = Boolean(shell.dataset.prerendered);
   await loadMedia();
   await Data.loadRoutes();
-  if (!PRERENDER) await Promise.all([Journey.ready(), Drafts.ready()]);
+  if (!PRERENDER) {
+    await Promise.all([Journey.ready(), Drafts.ready()]);
+    if (I18n.getLocale() !== 'en') {
+      await I18n.loadLocales();
+      applyShellLocale();
+    }
+  }
   await show(new URL(location.href), { push: false, boot: true });
   if (!PRERENDER) {
     Motion.start({ settle });
@@ -1330,8 +1563,8 @@ started = boot().catch((error) => {
   console.error('Naarad could not start', error);
   // A pre-rendered page that is still on screen is a good page; only what
   // needed script is missing. Keep it, and let the visitor retry.
-  if (shell.dataset.prerendered) notify('Part of this page could not load. Reload to try again.');
-  else showError('Routes could not be loaded.');
+  if (shell.dataset.prerendered) notify(I18n.t('err_partial_load', 'Part of this page could not load. Reload to try again.'));
+  else showError(I18n.t('err_load_routes', 'Routes could not be loaded.'));
 });
 await started;
 

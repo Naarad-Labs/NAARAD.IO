@@ -41,8 +41,10 @@
       var path = location.pathname, to = null;
       var old = path.match(/^\/(route|story)\/([^/]+)\/?$/);
       if (old) to = (old[1] === 'route' ? '/routes/' : '/stories/') + old[2] + '/';
-      else if (/^\/(explore|routes|stories|creators|journey|about)$/.test(path)) to = path + '/';
-      else if (/^\/(routes|stories)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/venue\/?$/.test(path)) to = '/venues/';
+      else if (/^\/(explore|routes|stories|collections|creators|venues|journey|about)$/.test(path)) to = path + '/';
+      else if (/^\/(routes|stories|collections)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/creators\/(media|moderation)$/.test(path)) to = path + '/';
       if (to) location.replace(to + location.search + location.hash);
     })();
   </script>
@@ -85,6 +87,7 @@
         <a id="nav-routes" href="/routes/" data-view="routes" class="is-current" aria-current="page">Routes</a>
         <a id="nav-stories" href="/stories/" data-view="stories">Stories</a>
         <a id="nav-creators" href="/creators/" data-view="creators">Creators</a>
+        <a id="nav-venues" href="/venues/" data-view="venues">Venues</a>
         <a id="nav-journey" href="/journey/" data-view="journey">My Journey</a>
         <a id="nav-about" href="/about/" data-view="about">About</a>
       </nav>
@@ -95,6 +98,11 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m15.8 15.8 4.4 4.4"></path></svg>
         </button>
       </form>
+      <select id="site-locale" class="locale-select" aria-label="Interface language" data-ui-locale="">
+        <option value="en">English</option>
+        <option value="hi" lang="hi">हिन्दी</option>
+        <option value="ta" lang="ta">தமிழ்</option>
+      </select>
       <a class="button button-primary header-cta" href="/explore/" data-view="explore">
         Start Exploring
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg>
@@ -129,6 +137,7 @@
       <h1 class="display">Temples across India</h1>
       <p class="lede">Five routes that lead to temples, from Hampi and Thanjavur in the south to Konark and Khajuraho further north.</p>
       <p class="data-note">Curated by the Naarad editorial team</p>
+      
     </div></header>
     <div class="collection-intro">
       <p>These routes each end at, or pass through, a temple that is part of how the place is understood today. Some have ordered stops with a written story at each; others carry the route line and facts so far, with stories still to be written.</p>
@@ -327,6 +336,107 @@
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
   </a></div></section>
+    <section class="collection-itinerary" aria-labelledby="collection-itinerary-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow eyebrow-mark">Ordered stops and times</p>
+        <h2 class="section-title" id="collection-itinerary-title">Routes in this collection</h2>
+      </div>
+      <div class="section-head-aside"><p>5–6 hrs measured across 2 of 5 routes; 3 not yet measured.</p></div>
+    </div>
+    <ol class="collection-route-list">
+      <li class="collection-route-item">
+          <div class="collection-route-item-head">
+            <div>
+              <span class="stop-index">1</span>
+              <a href="/routes/hampi-heritage-trail/" data-route="hampi-heritage-trail"><strong>Hampi Heritage Trail</strong></a>
+              <span class="data-note">Hampi, Karnataka</span>
+            </div>
+            <div class="collection-route-item-meta">
+              <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M12 7.3V12l3.1 1.9"></path></svg>2–3 hrs</span>
+              <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 4.6a1.6 1.6 0 1 0 0-.1"></path><path d="M11 21l1.4-5.1-2.6-2.3.9-4.6L8 10.6 7 13.6"></path><path d="M17 12.4l-2.3-1.1-1.4-3.2-2.6.9"></path><path d="M14.6 15.9L16.4 21"></path></svg>5.2 km</span>
+              <button type="button" class="button button-sm" data-action="copy-link" data-share-url="/routes/hampi-heritage-trail/"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg> <span>Copy link</span></button>
+              <a class="text-link" href="https://app.naarad.io/routes/hampi-heritage-trail/">Open visitor app <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+            </div>
+          </div>
+          <ol class="collection-stop-preview" aria-label="Ordered stops for Hampi Heritage Trail">
+            <li><a href="/routes/hampi-heritage-trail/">1. Virupaksha Temple</a></li><li><a href="/routes/hampi-heritage-trail/?stop=2">2. Sasivekalu Ganesha</a></li><li><a href="/routes/hampi-heritage-trail/?stop=3">3. Hampi Bazaar</a></li><li><a href="/routes/hampi-heritage-trail/?stop=4">4. Krishna Temple</a></li><li><a href="/routes/hampi-heritage-trail/?stop=5">5. Royal Enclosure</a></li><li><a href="/routes/hampi-heritage-trail/?stop=6">6. Queen's Bath</a></li><li><a href="/routes/hampi-heritage-trail/?stop=7">7. Elephant Stables</a></li><li><a href="/routes/hampi-heritage-trail/?stop=8">8. Matanga Hill Viewpoint</a></li>
+          </ol>
+        </li><li class="collection-route-item">
+          <div class="collection-route-item-head">
+            <div>
+              <span class="stop-index">2</span>
+              <a href="/routes/thanjavur-living-heritage/" data-route="thanjavur-living-heritage"><strong>Thanjavur Living Heritage</strong></a>
+              <span class="data-note">Thanjavur, Tamil Nadu</span>
+            </div>
+            <div class="collection-route-item-meta">
+              <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M12 7.3V12l3.1 1.9"></path></svg>2–3 hrs</span>
+              <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 4.6a1.6 1.6 0 1 0 0-.1"></path><path d="M11 21l1.4-5.1-2.6-2.3.9-4.6L8 10.6 7 13.6"></path><path d="M17 12.4l-2.3-1.1-1.4-3.2-2.6.9"></path><path d="M14.6 15.9L16.4 21"></path></svg>979 m</span>
+              <button type="button" class="button button-sm" data-action="copy-link" data-share-url="/routes/thanjavur-living-heritage/"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg> <span>Copy link</span></button>
+              <a class="text-link" href="https://app.naarad.io/routes/thanjavur-living-heritage/">Open visitor app <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+            </div>
+          </div>
+          <ol class="collection-stop-preview" aria-label="Ordered stops for Thanjavur Living Heritage">
+            <li><a href="/routes/thanjavur-living-heritage/">1. Brihadisvara Temple</a></li><li><a href="/routes/thanjavur-living-heritage/?stop=2">2. Thanjavur Palace</a></li><li><a href="/routes/thanjavur-living-heritage/?stop=3">3. Saraswathi Mahal Library</a></li><li><a href="/routes/thanjavur-living-heritage/?stop=4">4. Thanjavur Art Gallery</a></li>
+          </ol>
+        </li><li class="collection-route-item">
+          <div class="collection-route-item-head">
+            <div>
+              <span class="stop-index">3</span>
+              <a href="/routes/mahabalipuram-shore-temple/" data-route="mahabalipuram-shore-temple"><strong>Mahabalipuram Shore Temple</strong></a>
+              <span class="data-note">Mahabalipuram, Tamil Nadu</span>
+            </div>
+            <div class="collection-route-item-meta">
+              <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M12 7.3V12l3.1 1.9"></path></svg>Not yet measured</span>
+              <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 4.6a1.6 1.6 0 1 0 0-.1"></path><path d="M11 21l1.4-5.1-2.6-2.3.9-4.6L8 10.6 7 13.6"></path><path d="M17 12.4l-2.3-1.1-1.4-3.2-2.6.9"></path><path d="M14.6 15.9L16.4 21"></path></svg>Not yet measured</span>
+              <button type="button" class="button button-sm" data-action="copy-link" data-share-url="/routes/mahabalipuram-shore-temple/"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg> <span>Copy link</span></button>
+              <a class="text-link" href="https://app.naarad.io/routes/mahabalipuram-shore-temple/">Open visitor app <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+            </div>
+          </div>
+          <p class="data-note">Ordered stops are not yet published for this route.</p>
+        </li><li class="collection-route-item">
+          <div class="collection-route-item-head">
+            <div>
+              <span class="stop-index">4</span>
+              <a href="/routes/konark-sun-temple-circuit/" data-route="konark-sun-temple-circuit"><strong>Konark Sun Temple Circuit</strong></a>
+              <span class="data-note">Konark, Odisha</span>
+            </div>
+            <div class="collection-route-item-meta">
+              <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M12 7.3V12l3.1 1.9"></path></svg>Not yet measured</span>
+              <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 4.6a1.6 1.6 0 1 0 0-.1"></path><path d="M11 21l1.4-5.1-2.6-2.3.9-4.6L8 10.6 7 13.6"></path><path d="M17 12.4l-2.3-1.1-1.4-3.2-2.6.9"></path><path d="M14.6 15.9L16.4 21"></path></svg>Not yet measured</span>
+              <button type="button" class="button button-sm" data-action="copy-link" data-share-url="/routes/konark-sun-temple-circuit/"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg> <span>Copy link</span></button>
+              <a class="text-link" href="https://app.naarad.io/routes/konark-sun-temple-circuit/">Open visitor app <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+            </div>
+          </div>
+          <p class="data-note">Ordered stops are not yet published for this route.</p>
+        </li><li class="collection-route-item">
+          <div class="collection-route-item-head">
+            <div>
+              <span class="stop-index">5</span>
+              <a href="/routes/khajuraho-temple-corridor/" data-route="khajuraho-temple-corridor"><strong>Khajuraho Temple Corridor</strong></a>
+              <span class="data-note">Khajuraho, Madhya Pradesh</span>
+            </div>
+            <div class="collection-route-item-meta">
+              <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M12 7.3V12l3.1 1.9"></path></svg>Not yet measured</span>
+              <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 4.6a1.6 1.6 0 1 0 0-.1"></path><path d="M11 21l1.4-5.1-2.6-2.3.9-4.6L8 10.6 7 13.6"></path><path d="M17 12.4l-2.3-1.1-1.4-3.2-2.6.9"></path><path d="M14.6 15.9L16.4 21"></path></svg>Not yet measured</span>
+              <button type="button" class="button button-sm" data-action="copy-link" data-share-url="/routes/khajuraho-temple-corridor/"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg> <span>Copy link</span></button>
+              <a class="text-link" href="https://app.naarad.io/routes/khajuraho-temple-corridor/">Open visitor app <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+            </div>
+          </div>
+          <p class="data-note">Ordered stops are not yet published for this route.</p>
+        </li>
+    </ol>
+  </section>
+  <section class="collection-access" aria-labelledby="collection-access-title">
+    <h2 id="collection-access-title" class="eyebrow eyebrow-mark">Access and offline use</h2>
+    <p>Every route in this collection opens free in your browser without signing in. Check each route page for surface notes and local site hours; step-free accessibility has not been surveyed across routes.</p>
+    <p class="data-note">Opening a route online caches its page and written text for offline reading and device read-aloud. Interactive map tiles require a live connection, and downloadable offline audio bundles are not part of this release.</p>
+    <div class="portal-card-actions">
+      <a class="button button-primary button-sm" href="https://app.naarad.io/explore/">Open visitor app <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+      <a class="button button-sm" href="/routes/?collection=temples-across-india" data-view="routes">Filter collection on map <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+      <a class="text-link" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+    </div>
+  </section>
   </article></main>
 
     <footer class="site-footer dither-band" data-dither="navy">
@@ -339,6 +449,7 @@
         <a href="/routes/" data-view="routes" class="is-current" aria-current="page">Routes</a>
         <a href="/stories/" data-view="stories">Stories</a>
         <a href="/creators/" data-view="creators">Creators</a>
+        <a href="/venues/" data-view="venues">Venues</a>
         <a href="/journey/" data-view="journey">My Journey</a>
         <a href="/about/" data-view="about">About</a>
       </nav>
