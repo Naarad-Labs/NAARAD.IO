@@ -2,7 +2,7 @@
   "note": "Written by scripts/build-site.mjs. For each page in the sitemap: a hash of what the page says (its main content and the head tags it owns) and the date that hash was first built. The sitemap's lastmod is that date; it moves only when the hash does.",
   "pages": {
     "/": {
-      "hash": "6dc474fd3441a6abaa814fa6b11bf61ff2d49c9f9c589e04c7b5d5f0d69b4e7f",
+      "hash": "4bd784ec7bd9b357a78aeca34ccc4cb6d806eefa23b0c4a5f12015c1d1478207",
       "date": "2026-12-27"
     },
     "/about/": {

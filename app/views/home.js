@@ -150,6 +150,12 @@ function voicesSection() {
         <p class="voices-note">No creator narration has been published yet. The first recordings will appear here as creators in each city finish them, credited by name.</p>
         <a class="text-link" href="${sectionPath('creators')}" data-view="creators">Apply to narrate your city ${icon('arrow')}</a>
       </div>
+      <div class="voices-open">
+        <p class="eyebrow">Venue partners</p>
+        <h3>Museums and exhibitions.</h3>
+        <p class="voices-note">View and export anonymous walk counts for your own venue.</p>
+        <a class="text-link" href="https://app.naarad.io/venue/">Open venue partner portal ${icon('arrow')}</a>
+      </div>
       <ul class="voices-roles">
         <li>${icon('mic')}<span><b>Historians &amp; guides</b><small>Context that holds up</small></span></li>
         <li>${icon('temple')}<span><b>Temple and site staff</b><small>What a visitor never sees</small></span></li>
