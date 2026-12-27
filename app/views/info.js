@@ -13,7 +13,7 @@ import { loadPrefs, savePrefs, clearPrefs } from '../filter-prefs.js';
 export const VENUE_CHECKLIST_KEY = 'naarad.venue-checklist.v1';
 
 const VENUE_CHECKLIST = [
-  { id: 'portal', key: 'venue_check_step_portal', fallback: 'Review the optional venue partner portal on app.naarad.io (prospective pilot access; this public site collects no visitor analytics).', linkLabelKey: 'ctrl_venue_portal', linkFallback: 'Open venue partner portal', href: PILOT_VENUE_PORTAL },
+  { id: 'portal', key: 'venue_check_step_portal', fallback: 'See the venue partner portal preview on app.naarad.io (prospective only: no venue accounts or dashboard are available yet).', linkLabelKey: 'ctrl_venue_portal', linkFallback: 'Open venue partner portal (preview)', href: PILOT_VENUE_PORTAL },
   { id: 'route', key: 'venue_check_step_route', fallback: 'Choose the public route URL (or specific stop link) for your entrance sign.', linkLabelKey: 'ctrl_browse_all', linkFallback: 'Browse all routes', view: 'routes' },
   { id: 'status', key: 'venue_check_step_status', fallback: 'Check whether the route is a published walk with stops or a preview listing.', linkLabelKey: 'disc_finder_eyebrow', linkFallback: 'Itinerary finder', href: '/explore/#itinerary-finder', view: 'explore' },
   { id: 'qr', key: 'venue_check_step_qr', fallback: 'Test scanning the QR link on iOS and Android without signing in.', linkLabelKey: 'ctrl_view_route', linkFallback: 'View route', href: routePath('hampi-heritage-trail') },
@@ -54,21 +54,21 @@ const PAGES = {
     eyebrowKey: 'venue_eyebrow',
     eyebrow: 'Venue partners',
     title: 'Guides for museums, <br><span class="accent">sites and exhibitions.</span>',
-    lede: 'Connect visitors at your entrance straight to a published Naarad walking route on naarad.io, and inspect the optional pilot venue portal on app.naarad.io.',
+    lede: 'Connect visitors at your entrance straight to a published Naarad walking route on naarad.io, and see a preview of a prospective venue portal on app.naarad.io. No venue dashboard is available yet.',
     photo: 'hampi-gopuram',
     actions: [
-      { labelKey: 'ctrl_venue_portal', label: 'Open venue partner portal', href: PILOT_VENUE_PORTAL, primary: true },
+      { labelKey: 'ctrl_venue_portal', label: 'Open venue partner portal (preview)', href: PILOT_VENUE_PORTAL, primary: true },
       { labelKey: 'ctrl_browse_all', label: 'Browse all routes', view: 'routes' },
     ],
     sections: [
       {
         headingKey: 'venue_workflow',
         heading: 'Partner workflow',
-        body: 'Prepare verified public entrance links right here for published walks, while keeping optional pilot portal access separate.',
+        body: 'Prepare verified public entrance links right here for published walks, without a venue account. The venue portal is a separate, prospective preview.',
         points: [
           'Pick a published walk or individual stop in the entrance-link chooser below and copy the public URL for your print QR tool.',
           'Let visitors open, read, and use device read-aloud as guests immediately in their browser with no login gate and no tracking on this site.',
-          'Use the optional pilot venue partner portal on app.naarad.io only for pilot partner accounts; this public site does not collect or report visitor analytics.',
+          'Treat the venue portal on app.naarad.io as a preview only: no venue accounts or dashboard are provisioned, and this public site does not collect or report visitor analytics.',
         ],
       },
       {
@@ -99,8 +99,8 @@ const PAGES = {
         eyebrowKey: 'venue_eyebrow',
         eyebrow: 'Venue partners',
         heading: 'Museums, sites and exhibitions',
-        copy: 'Optional pilot venue partner portal on app.naarad.io (separate from this static site; no live visitor analytics are collected here).',
-        primary: { labelKey: 'ctrl_venue_portal_short', label: 'Venue partner portal', href: PILOT_VENUE_PORTAL, primary: true },
+        copy: 'Prospective venue portal preview on app.naarad.io. No venue accounts or dashboard are available yet, and no visitor analytics are collected on this site.',
+        primary: { labelKey: 'ctrl_venue_portal_short', label: 'Venue partner portal (preview)', href: PILOT_VENUE_PORTAL, primary: true },
       },
       {
         eyebrowKey: 'venue_role_creators',
@@ -114,7 +114,7 @@ const PAGES = {
         eyebrowKey: 'venue_role_visitors',
         eyebrow: 'Visitors and guests',
         heading: 'Walkers and museum guests',
-        copy: 'Browse published routes free with no account, or sign in on the visitor app to sync your journey.',
+        copy: 'Browse published routes free with no account, or sign in on the visitor app for contributions and account controls. Walk recaps stay on your device.',
         primary: { labelKey: 'ctrl_guest_explore', label: 'Explore free as guest', view: 'explore' },
         secondary: { labelKey: 'ctrl_visitor_signin', label: 'Visitor sign-in', href: PILOT_VISITOR_SIGNIN },
       },
@@ -299,7 +299,7 @@ function renderEntranceChooser(routes, selection = {}) {
     <div class="chooser-output" data-venue-chooser-output>${renderChooserOutput(model)}</div>
     <ul class="chooser-scope">
       <li><b>${escapeHtml(I18n.t('venue_chooser_live_label', 'Live now on naarad.io:'))}</b> <span${cLang}>public route and stop URLs for published walks, written English stop stories, browser read-aloud, local offline page caching, and local link copy/share without tracking or QR APIs.</span></li>
-      <li><b>${escapeHtml(I18n.t('venue_chooser_pilot_label', 'Prospective pilot (separate on app.naarad.io):'))}</b> <span${cLang}>optional venue partner portal, optional visitor sync sign-in, recorded creator narration, planned non-English stories, and future accessibility surveys (step-free accessibility is not surveyed and no visitor analytics are collected on this site).</span></li>
+      <li><b>${escapeHtml(I18n.t('venue_chooser_pilot_label', 'Prospective pilot (separate on app.naarad.io):'))}</b> <span${cLang}>a venue portal preview (no venue accounts or dashboard yet), recorded creator narration, planned non-English stories, and future accessibility surveys (step-free accessibility is not surveyed and no visitor analytics are collected on this site).</span></li>
     </ul>
   </section>`;
 }
@@ -421,7 +421,7 @@ function renderChecklist() {
   return `<section class="info-checklist" id="venue-checklist" aria-labelledby="venue-checklist-title">
     <div class="info-roles-head">
       <p class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('venue_check_eyebrow', 'Venue onboarding checklist'))}</p>
-      <h2 id="venue-checklist-title" class="section-title">${escapeHtml(I18n.t('venue_check_title', 'Ready your signage and portal access.'))}</h2>
+      <h2 id="venue-checklist-title" class="section-title">${escapeHtml(I18n.t('venue_check_title', 'Ready your signage.'))}</h2>
       <p class="data-note">${escapeHtml(I18n.t('venue_check_intro', 'Track setup steps locally in this browser. Nothing is submitted and no contact details are collected.'))}</p>
     </div>
     <ol class="checklist-list">

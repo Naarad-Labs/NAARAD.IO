@@ -170,7 +170,7 @@ function voicesSection() {
       <div class="voices-open">
         <p class="eyebrow">${escapeHtml(I18n.t('venue_eyebrow', 'Venue partners'))}</p>
         <h3>Museums and exhibitions.</h3>
-        <p class="voices-note">View and export anonymous walk counts for your own venue.</p>
+        <p class="voices-note">Link a QR sign to a published route today; visitors browse it as guests. Venue accounts and analytics are planned.</p>
         <div class="voices-links">
           <a class="text-link" href="${PILOT_ORIGIN}/venue/">${escapeHtml(I18n.t('ctrl_venue_portal', 'Open venue partner portal'))} ${icon('arrow')}</a>
           <a class="text-link" href="${sectionPath('venues')}" data-view="venues">${escapeHtml(I18n.t('ctrl_venue_guide', 'Venue partner guide'))} ${icon('arrow')}</a>

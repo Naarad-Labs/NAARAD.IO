@@ -497,8 +497,8 @@ function routePortals() {
     <h2 id="route-portals-title" class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('disc_signin_eyebrow', 'Optional sign-in'))}</h2>
     <div class="route-portal-grid">
       <article class="route-portal-card">
-        <h3${cLang}>Keep walking as a guest, or sync your journey</h3>
-        <p${cLang}>Routes stay free to read and save on this device. Sign in on the visitor app if you want to sync across devices.</p>
+        <h3${cLang}>Keep walking as a guest</h3>
+        <p${cLang}>Routes stay free to read and save on this device, with no sign-in. Cross-device walk sync is planned.</p>
         <div class="route-portal-actions">
           <a class="button button-sm" href="${PILOT_VISITOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))} ${icon('arrow')}</a>
           <a class="text-link" href="${sectionPath('journey')}" data-view="journey">${escapeHtml(I18n.t('ctrl_open_journey', 'Open My Journey'))} ${icon('arrow')}</a>

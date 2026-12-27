@@ -141,8 +141,8 @@ export async function render(context = {}) {
       <div class="portal-card-grid">
         <article class="portal-card">
           <p class="eyebrow">${escapeHtml(I18n.t('disc_visitors', 'Visitors'))}</p>
-          <h3${cLang}>Sync your journey</h3>
-          <p${cLang}>Explore any published route free as a guest, or sign in on the visitor app to sync saved walks and notes.</p>
+          <h3${cLang}>Explore as a guest</h3>
+          <p${cLang}>Browse any published route free with no sign-in. Walk recaps stay on your device; cross-device sync is planned.</p>
           <div class="portal-card-actions">
             <a class="button button-sm" href="${PILOT_VISITOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))} ${icon('arrow')}</a>
             <a class="text-link" href="${escapeHtml(appExplore)}">${escapeHtml(I18n.t('ctrl_open_app', 'Open visitor app'))} ${icon('arrow')}</a>
@@ -160,7 +160,7 @@ export async function render(context = {}) {
         <article class="portal-card">
           <p class="eyebrow">${escapeHtml(I18n.t('venue_eyebrow', 'Venue partners'))}</p>
           <h3${cLang}>Museums and exhibitions</h3>
-          <p${cLang}>Read the QR visitor setup guide or sign in to view and export anonymous walk counts for your venue.</p>
+          <p${cLang}>Use the guide to set up a public QR sign for a published route today. Venue accounts and analytics are planned.</p>
           <div class="portal-card-actions">
             <a class="button button-sm" href="${PILOT_VENUE_PORTAL}">${escapeHtml(I18n.t('ctrl_venue_portal_short', 'Venue partner portal'))} ${icon('arrow')}</a>
             <a class="text-link" href="${sectionPath('venues')}" data-view="venues">${escapeHtml(I18n.t('ctrl_venue_guide', 'Venue partner guide'))} ${icon('arrow')}</a>

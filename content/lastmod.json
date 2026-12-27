@@ -2,7 +2,7 @@
   "note": "Written by scripts/build-site.mjs. For each page in the sitemap: a hash of what the page says (its main content and the head tags it owns) and the date that hash was first built. The sitemap's lastmod is that date; it moves only when the hash does.",
   "pages": {
     "/": {
-      "hash": "b9fb7291b5ce4b58779032697c36483a686eb3832bb3d61543846f1644f3e097",
+      "hash": "1b940ae14bf73000d7c980e0b5e74b0423ebbe08a8e61aa2951e2faea555087c",
       "date": "2026-12-27"
     },
     "/about/": {
@@ -42,7 +42,7 @@
       "date": "2026-12-27"
     },
     "/explore/": {
-      "hash": "9333096c97c49de8e3236c159c479084be4fb5d00f5208906ec6442c25130304",
+      "hash": "c30ffe81e9e194928d0aeb9356f41c4a287a254c26c7aa95f5b5c64e783f0e8d",
       "date": "2026-12-27"
     },
     "/routes/": {
@@ -50,15 +50,15 @@
       "date": "2026-12-27"
     },
     "/routes/auroville-explorer/": {
-      "hash": "5f3662a53c335ea1014420cc71cfecd551033cc3e9f994c9c467e5b5f08b798e",
+      "hash": "8afb3765dfe7a5dba41e6fb6c1ce81f1c6b4ade55f354749651df0f07144235a",
       "date": "2026-12-27"
     },
     "/routes/hampi-heritage-trail/": {
-      "hash": "a6c805de7b685225cd6ff952ffb1b2f219b053d55cf9e9039de1c1e64a44e016",
+      "hash": "3cfe9ba5afeaafb8cae9baaf40d8cb2fc147abbb5945ff54ec63b7215375d237",
       "date": "2026-12-27"
     },
     "/routes/thanjavur-living-heritage/": {
-      "hash": "7e010f85156ea70b40b47e156cfd468a2a93d8d531716aa5bb500141ae78e6ae",
+      "hash": "06b7429c83ac42a88b0cae000c3d82f038180953af4884c08a2f8335fdec421d",
       "date": "2026-12-27"
     },
     "/stories/": {
@@ -78,7 +78,7 @@
       "date": "2026-12-27"
     },
     "/venues/": {
-      "hash": "e9575ca77e38175440299ccb0ce358f105be07ec4cf1bffc1d10cb823e4c1320",
+      "hash": "8763b61b9f1427d2dd9f2d1d3168f24cdefa7fc955b80a811e43511d867f0c32",
       "date": "2026-12-27"
     }
   }

@@ -240,14 +240,14 @@ export async function renderBody({ breadcrumb = 'My Journey' } = {}) {
 }
 
 function portalEntry() {
-  return `<div class="empty-state">${icon('compass')}<div><strong>${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))}</strong><p${I18n.contentLangAttr()}>Sign in on the Naarad app to sync your walks and notes across devices. Everything on this page stays on this device.</p><a class="button button-sm" href="${PILOT_VISITOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))} ${icon('arrow')}</a></div></div>`;
+  return `<div class="empty-state">${icon('compass')}<div><strong>${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))}</strong><p${I18n.contentLangAttr()}>An account on the Naarad app is for contributions and account controls. It does not sync your walk recaps: everything on this page stays on this device.</p><a class="button button-sm" href="${PILOT_VISITOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))} ${icon('arrow')}</a></div></div>`;
 }
 
 export async function render() {
   return `<div class="journey">
     ${Account.panel()}
-    ${portalEntry()}
     ${await renderBody()}
+    ${portalEntry()}
   </div>`;
 }
 
