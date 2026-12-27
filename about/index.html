@@ -42,8 +42,10 @@
       var path = location.pathname, to = null;
       var old = path.match(/^\/(route|story)\/([^/]+)\/?$/);
       if (old) to = (old[1] === 'route' ? '/routes/' : '/stories/') + old[2] + '/';
-      else if (/^\/(explore|routes|stories|creators|journey|about)$/.test(path)) to = path + '/';
-      else if (/^\/(routes|stories)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/venue\/?$/.test(path)) to = '/venues/';
+      else if (/^\/(explore|routes|stories|collections|creators|venues|journey|about)$/.test(path)) to = path + '/';
+      else if (/^\/(routes|stories|collections)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/creators\/(media|moderation)$/.test(path)) to = path + '/';
       if (to) location.replace(to + location.search + location.hash);
     })();
   </script>
@@ -86,6 +88,7 @@
         <a id="nav-routes" href="/routes/" data-view="routes">Routes</a>
         <a id="nav-stories" href="/stories/" data-view="stories">Stories</a>
         <a id="nav-creators" href="/creators/" data-view="creators">Creators</a>
+        <a id="nav-venues" href="/venues/" data-view="venues">Venues</a>
         <a id="nav-journey" href="/journey/" data-view="journey">My Journey</a>
         <a id="nav-about" href="/about/" data-view="about" class="is-current" aria-current="page">About</a>
       </nav>
@@ -96,6 +99,11 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m15.8 15.8 4.4 4.4"></path></svg>
         </button>
       </form>
+      <select id="site-locale" class="locale-select" aria-label="Interface language" data-ui-locale="">
+        <option value="en">English</option>
+        <option value="hi" lang="hi">हिन्दी</option>
+        <option value="ta" lang="ta">தமிழ்</option>
+      </select>
       <a class="button button-primary header-cta" href="/explore/" data-view="explore">
         Start Exploring
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg>
@@ -109,6 +117,7 @@
         <p class="eyebrow eyebrow-mark">About Naarad</p>
         <h1 class="display">Explore. Listen. <br><span class="accent">Connect.</span></h1>
         <p class="lede">Naarad is a heritage atlas for India: walking routes with the stories of the places they pass, told at the places themselves.</p>
+        
         <div class="info-actions">
           <a class="button button-primary" href="/routes/" data-view="routes">Explore routes <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
         </div>
@@ -126,14 +135,20 @@
       <section>
         <h2 class="eyebrow eyebrow-mark">What it is</h2>
         <p>Every route on Naarad carries its real facts: how far it goes, how long it takes, where its stops are and what the ground does between them. Where a route has stops, each one has a story written for it, and you can read or listen to it as you walk.</p>
+        
       </section><section>
         <h2 class="eyebrow eyebrow-mark">Where the data comes from</h2>
         <p>Route lines through published stops are drawn between their real coordinates and labelled as connecting lines, not surveyed tracks. Elevation profiles are sampled from NASA SRTM 30 m data. Photographs are freely licensed, and every one carries its photographer and licence.</p>
+        
       </section><section>
         <h2 class="eyebrow eyebrow-mark">What is still being built</h2>
         <p>Creator narration, machine transcription and translation, offline route bundles and accounts need the Naarad backend. Those parts of the interface say so where you meet them, instead of showing something that is not there.</p>
+        
       </section>
     </div>
+    
+    
+    
   </div></main>
 
     <footer class="site-footer dither-band" data-dither="navy">
@@ -146,6 +161,7 @@
         <a href="/routes/" data-view="routes">Routes</a>
         <a href="/stories/" data-view="stories">Stories</a>
         <a href="/creators/" data-view="creators">Creators</a>
+        <a href="/venues/" data-view="venues">Venues</a>
         <a href="/journey/" data-view="journey">My Journey</a>
         <a href="/about/" data-view="about" class="is-current" aria-current="page">About</a>
       </nav>

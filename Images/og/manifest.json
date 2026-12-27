@@ -138,6 +138,8 @@
       "pages": [
         "/",
         "/creators/",
+        "/creators/media/",
+        "/venues/",
         "/journey/",
         "/about/"
       ],

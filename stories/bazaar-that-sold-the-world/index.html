@@ -42,8 +42,10 @@
       var path = location.pathname, to = null;
       var old = path.match(/^\/(route|story)\/([^/]+)\/?$/);
       if (old) to = (old[1] === 'route' ? '/routes/' : '/stories/') + old[2] + '/';
-      else if (/^\/(explore|routes|stories|creators|journey|about)$/.test(path)) to = path + '/';
-      else if (/^\/(routes|stories)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/venue\/?$/.test(path)) to = '/venues/';
+      else if (/^\/(explore|routes|stories|collections|creators|venues|journey|about)$/.test(path)) to = path + '/';
+      else if (/^\/(routes|stories|collections)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/creators\/(media|moderation)$/.test(path)) to = path + '/';
       if (to) location.replace(to + location.search + location.hash);
     })();
   </script>
@@ -86,6 +88,7 @@
         <a id="nav-routes" href="/routes/" data-view="routes">Routes</a>
         <a id="nav-stories" href="/stories/" data-view="stories" class="is-current" aria-current="page">Stories</a>
         <a id="nav-creators" href="/creators/" data-view="creators">Creators</a>
+        <a id="nav-venues" href="/venues/" data-view="venues">Venues</a>
         <a id="nav-journey" href="/journey/" data-view="journey">My Journey</a>
         <a id="nav-about" href="/about/" data-view="about">About</a>
       </nav>
@@ -96,6 +99,11 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m15.8 15.8 4.4 4.4"></path></svg>
         </button>
       </form>
+      <select id="site-locale" class="locale-select" aria-label="Interface language" data-ui-locale="">
+        <option value="en">English</option>
+        <option value="hi" lang="hi">हिन्दी</option>
+        <option value="ta" lang="ta">தமிழ்</option>
+      </select>
       <a class="button button-primary header-cta" href="/explore/" data-view="explore">
         Start Exploring
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg>
@@ -112,6 +120,7 @@
         </nav>
         <h1>The Bazaar That <span class="accent">Sold the World</span></h1>
         <p class="story-standfirst">A kilometre of colonnaded shopfronts where Persian horses, Golconda diamonds and Chinese silk changed hands, and the travellers who could not believe what they were seeing.</p>
+        
         <div class="story-meta">
           <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 10.2c0 5-7 11.6-7 11.6S5 15.2 5 10.2a7 7 0 1 1 14 0Z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>Hampi, Karnataka</span>
           <span><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.2c2.6-1 5.3-1 8 0v14c-2.7-1-5.4-1-8 0Z"></path><path d="M12 5.2c2.7-1 5.4-1 8 0v14c-2.6-1-5.3-1-8 0"></path></svg>1 min read</span>
@@ -327,6 +336,7 @@
         <a href="/routes/" data-view="routes">Routes</a>
         <a href="/stories/" data-view="stories" class="is-current" aria-current="page">Stories</a>
         <a href="/creators/" data-view="creators">Creators</a>
+        <a href="/venues/" data-view="venues">Venues</a>
         <a href="/journey/" data-view="journey">My Journey</a>
         <a href="/about/" data-view="about">About</a>
       </nav>

@@ -24,8 +24,10 @@
       var path = location.pathname, to = null;
       var old = path.match(/^\/(route|story)\/([^/]+)\/?$/);
       if (old) to = (old[1] === 'route' ? '/routes/' : '/stories/') + old[2] + '/';
-      else if (/^\/(explore|routes|stories|creators|journey|about)$/.test(path)) to = path + '/';
-      else if (/^\/(routes|stories)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/venue\/?$/.test(path)) to = '/venues/';
+      else if (/^\/(explore|routes|stories|collections|creators|venues|journey|about)$/.test(path)) to = path + '/';
+      else if (/^\/(routes|stories|collections)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/creators\/(media|moderation)$/.test(path)) to = path + '/';
       if (to) location.replace(to + location.search + location.hash);
     })();
   </script>
@@ -68,6 +70,7 @@
         <a id="nav-routes" href="/routes/" data-view="routes">Routes</a>
         <a id="nav-stories" href="/stories/" data-view="stories">Stories</a>
         <a id="nav-creators" href="/creators/" data-view="creators">Creators</a>
+        <a id="nav-venues" href="/venues/" data-view="venues">Venues</a>
         <a id="nav-journey" href="/journey/" data-view="journey">My Journey</a>
         <a id="nav-about" href="/about/" data-view="about">About</a>
       </nav>
@@ -78,6 +81,11 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m15.8 15.8 4.4 4.4"></path></svg>
         </button>
       </form>
+      <select id="site-locale" class="locale-select" aria-label="Interface language" data-ui-locale="">
+        <option value="en">English</option>
+        <option value="hi" lang="hi">हिन्दी</option>
+        <option value="ta" lang="ta">தமிழ்</option>
+      </select>
       <a class="button button-primary header-cta" href="/explore/" data-view="explore">
         Start Exploring
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg>
@@ -91,12 +99,16 @@
         <p class="eyebrow eyebrow-mark">Page not found</p>
         <h1 class="display">This page is not <br><span class="accent">on the map.</span></h1>
         <p class="lede">The address may be mistyped, or the page may have moved. Every route and story on Naarad is listed on the pages below.</p>
+        
         <div class="info-actions">
-          <a class="button button-primary" href="/routes/" data-view="routes">Browse routes <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a><a class="button" href="/stories/" data-view="stories">Read the stories <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+          <a class="button button-primary" href="/routes/" data-view="routes">Browse routes <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a><a class="button" href="/stories/" data-view="stories">Read the stories <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a><a class="button" href="/venues/" data-view="venues">Venue partners <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
         </div>
       </div>
       
     </header>
+    
+    
+    
     
   </div></main>
 
@@ -110,6 +122,7 @@
         <a href="/routes/" data-view="routes">Routes</a>
         <a href="/stories/" data-view="stories">Stories</a>
         <a href="/creators/" data-view="creators">Creators</a>
+        <a href="/venues/" data-view="venues">Venues</a>
         <a href="/journey/" data-view="journey">My Journey</a>
         <a href="/about/" data-view="about">About</a>
       </nav>

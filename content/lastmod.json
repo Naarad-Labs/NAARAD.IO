@@ -2,80 +2,84 @@
   "note": "Written by scripts/build-site.mjs. For each page in the sitemap: a hash of what the page says (its main content and the head tags it owns) and the date that hash was first built. The sitemap's lastmod is that date; it moves only when the hash does.",
   "pages": {
     "/": {
-      "hash": "ed755cfe0a5632a2aa67ec824b59e9d665a8e0f3f193a7e66921b7e23748723c",
+      "hash": "b9fb7291b5ce4b58779032697c36483a686eb3832bb3d61543846f1644f3e097",
       "date": "2026-12-27"
     },
     "/about/": {
-      "hash": "b76bdd3d637df8738a9935522bce33abb79e711643ae6e1168d75d410733a9f4",
-      "date": "2026-11-09"
+      "hash": "53db3df1a6e42abd52c427d974f5932630c756a08e98a91489f536b3ab8d8c5f",
+      "date": "2026-12-27"
     },
     "/collections/": {
-      "hash": "baa5ab7e4a4a76e7d91dc222c5e30829dfb2500bdeae0cdc2f40cd636f269c94",
-      "date": "2026-11-09"
+      "hash": "9f8392f3ad72715d24560bc62fb03f3a32ff6422d616792ef592aab4bf8cbe06",
+      "date": "2026-12-27"
     },
     "/collections/cities-of-the-north/": {
-      "hash": "7e632151663f43c69441372646c7f7aba4902900d633da439dd8c6aeaec77035",
-      "date": "2026-11-10"
+      "hash": "ff31a66499dbdf059c131ea6bdb3b01549152fe1599d5cf8f129dbb627183baa",
+      "date": "2026-12-27"
     },
     "/collections/open-air-routes/": {
-      "hash": "27d74a1f36333ae2f29451d199bafd377b8fcb05ffdd0eb4e1645d66ad95fddb",
-      "date": "2026-11-10"
+      "hash": "e07eed008d152370ca4b0f90b90df300395d86ea4ca0218a133ec19a38798f5f",
+      "date": "2026-12-27"
     },
     "/collections/royal-cities-of-the-south/": {
-      "hash": "9b5b836529b404ed50c4d5e4066ac6239d5f746076af73aa85cb9ab77f107037",
-      "date": "2026-11-10"
+      "hash": "df08de0e0f9ffcba343817d8ad9858c6af5d40eb528b6cd4f65ea629f5845d85",
+      "date": "2026-12-27"
     },
     "/collections/temples-across-india/": {
-      "hash": "6c8f37ad0f6001575f015c1244795bbd36ffa537432383f5d708b1db7443cbd5",
-      "date": "2026-11-10"
+      "hash": "36b61b8cacbc21fd5364da247a58325be0fd2524cef7757638b8c39ee502ad0f",
+      "date": "2026-12-27"
     },
     "/collections/walks-around-chennai/": {
-      "hash": "b944c7b776964f1538be2815ba0f677a7efbe92ffa9b50bef8dee7aea5a5098d",
-      "date": "2026-11-10"
+      "hash": "dec089e2d80616ab85e89275797bae387bd34a5b767329e36055333016bf5458",
+      "date": "2026-12-27"
     },
     "/creators/": {
-      "hash": "e50c1dda1ea846a243175e998c09d3de9fcc6c0c20621edd0598880628fc980d",
+      "hash": "12f9ecf1e173e7d521ce33d33bf76d0f1285658fb4e68da6320aeaecad9f2b7b",
       "date": "2026-12-27"
     },
     "/creators/media/": {
-      "hash": "458dd86f55c24f2489a3f8cd3c40021f99b8ae79727f8e6326e288c67403d0ea",
-      "date": "2026-11-05"
+      "hash": "13adc425707dd48728d9bc98d12d27d5bc4f160468afc8e2f8545f9d4e21bfad",
+      "date": "2026-12-27"
     },
     "/explore/": {
-      "hash": "382f912f112b0f53cb2c7b08055ac5bfa8150b10523923dbbf537eb3e19de9a9",
-      "date": "2026-11-09"
+      "hash": "9333096c97c49de8e3236c159c479084be4fb5d00f5208906ec6442c25130304",
+      "date": "2026-12-27"
     },
     "/routes/": {
-      "hash": "c5a1a35b8844721086e60416cf8b9645c67cb979d95ff50fd3a8be42ec1b0720",
-      "date": "2026-11-10"
+      "hash": "c11199e7fb27cb008baa03ebb69d9b2c45f59bd21037b47bd18ac44917024d8e",
+      "date": "2026-12-27"
     },
     "/routes/auroville-explorer/": {
-      "hash": "3ac757e4e93e9f0bb41556028910794ef2c387a53fae274e5c398dfad1b3f4dd",
-      "date": "2026-11-10"
+      "hash": "5f3662a53c335ea1014420cc71cfecd551033cc3e9f994c9c467e5b5f08b798e",
+      "date": "2026-12-27"
     },
     "/routes/hampi-heritage-trail/": {
-      "hash": "161c89b8dfa23193e63154b967484b9180ca55093faa86fc57a57d70d34b1278",
-      "date": "2026-11-10"
+      "hash": "a6c805de7b685225cd6ff952ffb1b2f219b053d55cf9e9039de1c1e64a44e016",
+      "date": "2026-12-27"
     },
     "/routes/thanjavur-living-heritage/": {
-      "hash": "d8c0e381a614a563a24ba6eaaf53da96cbaf7641fef0b15a765923b584650c0e",
-      "date": "2026-11-10"
+      "hash": "7e010f85156ea70b40b47e156cfd468a2a93d8d531716aa5bb500141ae78e6ae",
+      "date": "2026-12-27"
     },
     "/stories/": {
-      "hash": "feec6dd769db626bc2e445ac8d4f629c9aad5c85c21795f93453794a60fdf802",
-      "date": "2026-11-09"
+      "hash": "08fbaaf5c828dab0a346e849680490da08e5351f69c4356e7e6746de7a9ca4d7",
+      "date": "2026-12-27"
     },
     "/stories/bazaar-that-sold-the-world/": {
-      "hash": "800598656a03072ad5b265ff1aa33d5e1277553840c9d3f349fb30f47a54be1f",
-      "date": "2026-11-05"
+      "hash": "e745debc3a8766bbf76c58aa7657a0f9d99acde6f0d85546cc049179bf25b2e1",
+      "date": "2026-12-27"
     },
     "/stories/stone-chariot-of-hampi/": {
-      "hash": "16752f8569df586980bd2b0b6faa86bee7eb810a827b156d180aa1c6dc6685b5",
-      "date": "2026-11-05"
+      "hash": "aa829c66ab53aa453d3aabab77c85b973ba2382f2792448c0cf4cee4dfaf6db0",
+      "date": "2026-12-27"
     },
     "/stories/water-that-built-a-capital/": {
-      "hash": "8ee8c249606f5776a9badf8463369aeffacc6d5a0fcdb456a72b564e88f08c1c",
-      "date": "2026-11-05"
+      "hash": "62e68e2f0b6a861045796039a0cd6e91e0137270393502220e70c1d7960ccd6d",
+      "date": "2026-12-27"
+    },
+    "/venues/": {
+      "hash": "e9575ca77e38175440299ccb0ce358f105be07ec4cf1bffc1d10cb823e4c1320",
+      "date": "2026-12-27"
     }
   }
 }

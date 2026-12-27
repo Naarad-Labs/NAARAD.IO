@@ -42,8 +42,10 @@
       var path = location.pathname, to = null;
       var old = path.match(/^\/(route|story)\/([^/]+)\/?$/);
       if (old) to = (old[1] === 'route' ? '/routes/' : '/stories/') + old[2] + '/';
-      else if (/^\/(explore|routes|stories|creators|journey|about)$/.test(path)) to = path + '/';
-      else if (/^\/(routes|stories)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/venue\/?$/.test(path)) to = '/venues/';
+      else if (/^\/(explore|routes|stories|collections|creators|venues|journey|about)$/.test(path)) to = path + '/';
+      else if (/^\/(routes|stories|collections)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/creators\/(media|moderation)$/.test(path)) to = path + '/';
       if (to) location.replace(to + location.search + location.hash);
     })();
   </script>
@@ -86,6 +88,7 @@
         <a id="nav-routes" href="/routes/" data-view="routes">Routes</a>
         <a id="nav-stories" href="/stories/" data-view="stories">Stories</a>
         <a id="nav-creators" href="/creators/" data-view="creators">Creators</a>
+        <a id="nav-venues" href="/venues/" data-view="venues">Venues</a>
         <a id="nav-journey" href="/journey/" data-view="journey">My Journey</a>
         <a id="nav-about" href="/about/" data-view="about">About</a>
       </nav>
@@ -96,6 +99,11 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m15.8 15.8 4.4 4.4"></path></svg>
         </button>
       </form>
+      <select id="site-locale" class="locale-select" aria-label="Interface language" data-ui-locale="">
+        <option value="en">English</option>
+        <option value="hi" lang="hi">हिन्दी</option>
+        <option value="ta" lang="ta">தமிழ்</option>
+      </select>
       <a class="button button-primary header-cta" href="/explore/" data-view="explore">
         Start Exploring
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg>
@@ -109,9 +117,12 @@
       <p class="eyebrow">A living heritage, a shared human story</p>
       <h1 id="home-title" class="display">Walk a place. <br><span class="accent">Hear its story.</span></h1>
       <p class="lede">Heritage walks across India, told at the places where the stories happened: real routes, local history, and stories your phone can read aloud as you walk.</p>
-      <a class="button button-primary home-hero-cta" href="/explore/" data-view="explore">Start Exploring <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
-      <a class="button button-ghost" href="https://app.naarad.io/explore/">Open visitor app <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
-      <a class="button button-ghost" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+      
+      <div class="home-hero-actions">
+        <a class="button button-primary home-hero-cta" href="/explore/" data-view="explore">Start Exploring <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+        <a class="button" href="https://app.naarad.io/explore/">Open visitor app <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+        <a class="button" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+      </div>
       <ul class="quick-links">
         <li><a href="/explore/" data-view="explore">
           <svg class="ico ico-orange" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.2 5.4 8.4h13.2Z"></path><path d="M6.6 8.4v10.8"></path><path d="M17.4 8.4v10.8"></path><path d="M9.8 19.2v-5.4a2.2 2.2 0 0 1 4.4 0v5.4"></path><path d="M3.8 19.2h16.4"></path></svg>
@@ -421,8 +432,10 @@
       <p class="eyebrow eyebrow-mark">Voices of Naarad</p>
       <h2 id="voices-title" class="section-title">Real people. <br>Richer stories.</h2>
       <p>Naarad is built to carry the voices of the people who know a place best: historians, guides, artists and residents, telling it in their own language.</p>
-      <a class="button button-ghost" href="/creators/" data-view="creators">Meet Our Creators <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
-      <a class="button button-ghost" href="https://app.naarad.io/creators/?accounts=on">Open creator studio <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+      <div class="voices-actions">
+        <a class="button button-ghost" href="/creators/" data-view="creators">Meet Our Creators <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+        <a class="button button-ghost" href="https://app.naarad.io/creators/?accounts=on">Open creator studio <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+      </div>
     </div>
     <div class="voices-panel">
       <div class="voices-open">
@@ -435,7 +448,10 @@
         <p class="eyebrow">Venue partners</p>
         <h3>Museums and exhibitions.</h3>
         <p class="voices-note">View and export anonymous walk counts for your own venue.</p>
-        <a class="text-link" href="https://app.naarad.io/venue/">Open venue partner portal <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+        <div class="voices-links">
+          <a class="text-link" href="https://app.naarad.io/venue/">Open venue partner portal <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+          <a class="text-link" href="/venues/" data-view="venues">Venue partner guide <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></a>
+        </div>
       </div>
       <ul class="voices-roles">
         <li><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9.2" y="3.2" width="5.6" height="10.6" rx="2.8"></rect><path d="M5.6 11.6a6.4 6.4 0 0 0 12.8 0"></path><path d="M12 18v2.8"></path></svg><span><b>Historians &amp; guides</b><small>Context that holds up</small></span></li>
@@ -516,6 +532,7 @@
         <a href="/routes/" data-view="routes">Routes</a>
         <a href="/stories/" data-view="stories">Stories</a>
         <a href="/creators/" data-view="creators">Creators</a>
+        <a href="/venues/" data-view="venues">Venues</a>
         <a href="/journey/" data-view="journey">My Journey</a>
         <a href="/about/" data-view="about">About</a>
       </nav>
