@@ -92,6 +92,7 @@ function hero(featured) {
       <p class="lede">Heritage walks across India, told at the places where the stories happened: real routes, local history, and stories your phone can read aloud as you walk.</p>
       <a class="button button-primary home-hero-cta" href="${sectionPath('explore')}" data-view="explore">Start Exploring ${icon('arrow')}</a>
       <a class="button button-ghost" href="https://app.naarad.io/explore/">Open visitor app ${icon('arrow')}</a>
+      <a class="button button-ghost" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a>
       <ul class="quick-links">
         ${QUICK_LINKS.map((link) => `<li><a href="${sectionPath(link.view)}" data-view="${link.view}">
           ${icon(link.icon, { className: 'ico-orange' })}
@@ -141,7 +142,7 @@ function voicesSection() {
       <h2 id="voices-title" class="section-title">Real people. <br>Richer stories.</h2>
       <p>Naarad is built to carry the voices of the people who know a place best: historians, guides, artists and residents, telling it in their own language.</p>
       <a class="button button-ghost" href="${sectionPath('creators')}" data-view="creators">Meet Our Creators ${icon('arrow')}</a>
-      <a class="button button-ghost" href="https://app.naarad.io/creators/">Open creator studio ${icon('arrow')}</a>
+      <a class="button button-ghost" href="https://app.naarad.io/creators/?accounts=on">Open creator studio ${icon('arrow')}</a>
     </div>
     <div class="voices-panel">
       <div class="voices-open">
