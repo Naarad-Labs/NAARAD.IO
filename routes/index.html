@@ -290,12 +290,33 @@
           </div>
         </fieldset>
         <fieldset>
-          <legend>Language listed</legend>
-          <label class="sr-only" for="filter-lang">Language listed</label>
-          <select id="filter-lang" data-filter="lang">
-            <option value="any">Any language</option>
-            <option value="en">English (published)</option><option value="hi">Hindi (planned)</option><option value="ta">Tamil (planned)</option><option value="te">Telugu (planned)</option><option value="kn">Kannada (planned)</option>
+          <legend>Published audio language</legend>
+          <label class="sr-only" for="filter-lang">Published audio language</label>
+          <select id="filter-lang" data-filter="lang" aria-describedby="filter-lang-hint">
+            <option value="any">Any published language</option>
+            <option value="en">English (published)</option>
           </select>
+          <p id="filter-lang-hint" class="data-note filter-hint">Matches only routes with live published stop stories (read aloud in browser).</p>
+        </fieldset>
+        <fieldset>
+          <legend>Language mode</legend>
+          <div class="filter-mode-group">
+            <label class="filter-radio">
+              <input type="radio" name="catalogue-lang-mode" value="published" data-filter="langMode" checked="">
+              <span>Published only</span>
+            </label>
+            <label class="filter-radio">
+              <input type="radio" name="catalogue-lang-mode" value="planned" data-filter="langMode">
+              <span>Browse planned translations</span>
+            </label>
+          </div>
+          <div class="filter-planned-wrap" data-planned-wrap="" hidden="">
+            <label class="sr-only" for="filter-planned">Planned translation (not live)</label>
+            <select id="filter-planned" data-filter="planned" aria-describedby="catalogue-lang-note">
+              <option value="any">Any planned language</option>
+              <option value="hi">Hindi (not live)</option><option value="ta">Tamil (not live)</option><option value="te">Telugu (not live)</option><option value="kn">Kannada (not live)</option>
+            </select>
+          </div>
         </fieldset>
         <fieldset>
           <legend>Content</legend>
@@ -322,8 +343,8 @@
           </div>
         </div>
         <div id="active-filters" class="active-filters" aria-label="Active filters" hidden=""></div>
-        <p id="catalogue-lang-note" class="data-note" hidden="">Published route stories are currently in English only. Routes below list this language as planned.</p>
-        <div id="catalogue-grid" class="route-card-grid"><a class="route-card " href="/routes/hampi-heritage-trail/" data-route="hampi-heritage-trail">
+        <p id="catalogue-lang-note" class="catalogue-lang-banner" hidden="">Planned-language browse mode: these translations are listed as planned only and are not live yet. Published stop stories on each route remain in their published language.</p>
+        <div id="catalogue-grid" class="route-card-grid"><div class="catalogue-card-wrap"><a class="route-card " href="/routes/hampi-heritage-trail/" data-route="hampi-heritage-trail">
     <span class="route-card-media">
       <span class="route-card-level">Moderate</span>
       <picture class="photo route-card-photo">
@@ -392,7 +413,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/thanjavur-living-heritage/" data-route="thanjavur-living-heritage">
+  </a><div class="catalogue-card-status"><span class="chip is-published">Published walk</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>Published: English · Planned: Hindi, Tamil, Telugu, Kannada</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/thanjavur-living-heritage/" data-route="thanjavur-living-heritage">
     <span class="route-card-media">
       <span class="route-card-level">Easy</span>
       <picture class="photo route-card-photo">
@@ -449,7 +470,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/auroville-explorer/" data-route="auroville-explorer">
+  </a><div class="catalogue-card-status"><span class="chip is-published">Published walk</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>Published: English · Planned: Hindi, Tamil</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/auroville-explorer/" data-route="auroville-explorer">
     <span class="route-card-media">
       <span class="route-card-level">Easy</span>
       <picture class="photo route-card-photo">
@@ -503,7 +524,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/airport-hidden-lake-trail/" data-route="airport-hidden-lake-trail">
+  </a><div class="catalogue-card-status"><span class="chip is-published">Published walk</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>Published: English · Planned: Hindi, Tamil</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/airport-hidden-lake-trail/" data-route="airport-hidden-lake-trail">
     <span class="route-card-media">
       
       <span class="route-card-photo photo photo-missing"></span>
@@ -538,7 +559,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/east-coast-beach-route/" data-route="east-coast-beach-route">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/east-coast-beach-route/" data-route="east-coast-beach-route">
     <span class="route-card-media">
       
       <picture class="photo route-card-photo">
@@ -578,7 +599,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/marina-beach-trail/" data-route="marina-beach-trail">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/marina-beach-trail/" data-route="marina-beach-trail">
     <span class="route-card-media">
       
       <picture class="photo route-card-photo">
@@ -618,7 +639,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/iit-madras-wildlife-walk/" data-route="iit-madras-wildlife-walk">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/iit-madras-wildlife-walk/" data-route="iit-madras-wildlife-walk">
     <span class="route-card-media">
       
       <picture class="photo route-card-photo">
@@ -658,7 +679,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/thiruvanmayur-heritage-trail/" data-route="thiruvanmayur-heritage-trail">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/thiruvanmayur-heritage-trail/" data-route="thiruvanmayur-heritage-trail">
     <span class="route-card-media">
       
       <span class="route-card-photo photo photo-missing"></span>
@@ -693,7 +714,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/velacherry-neighbourhood/" data-route="velacherry-neighbourhood">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/velacherry-neighbourhood/" data-route="velacherry-neighbourhood">
     <span class="route-card-media">
       
       <span class="route-card-photo photo photo-missing"></span>
@@ -728,7 +749,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/velachcheri-to-mylapore/" data-route="velachcheri-to-mylapore">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/velachcheri-to-mylapore/" data-route="velachcheri-to-mylapore">
     <span class="route-card-media">
       
       <span class="route-card-photo photo photo-missing"></span>
@@ -763,7 +784,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/marina-lighthouse-trail/" data-route="marina-lighthouse-trail">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/marina-lighthouse-trail/" data-route="marina-lighthouse-trail">
     <span class="route-card-media">
       
       <picture class="photo route-card-photo">
@@ -803,7 +824,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/mysore-palace-heritage-walk/" data-route="mysore-palace-heritage-walk">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/mysore-palace-heritage-walk/" data-route="mysore-palace-heritage-walk">
     <span class="route-card-media">
       <span class="route-card-level">Easy</span>
       <span class="route-card-photo photo photo-missing"></span>
@@ -825,7 +846,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/varanasi-ghats-dawn-walk/" data-route="varanasi-ghats-dawn-walk">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/varanasi-ghats-dawn-walk/" data-route="varanasi-ghats-dawn-walk">
     <span class="route-card-media">
       <span class="route-card-level">Easy</span>
       <span class="route-card-photo photo photo-missing"></span>
@@ -847,7 +868,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/jaipur-pink-city-cycling/" data-route="jaipur-pink-city-cycling">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/jaipur-pink-city-cycling/" data-route="jaipur-pink-city-cycling">
     <span class="route-card-media">
       <span class="route-card-level">Moderate</span>
       <span class="route-card-photo photo photo-missing"></span>
@@ -869,7 +890,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/konark-sun-temple-circuit/" data-route="konark-sun-temple-circuit">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/konark-sun-temple-circuit/" data-route="konark-sun-temple-circuit">
     <span class="route-card-media">
       <span class="route-card-level">Easy</span>
       <span class="route-card-photo photo photo-missing"></span>
@@ -891,7 +912,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/mahabalipuram-shore-temple/" data-route="mahabalipuram-shore-temple">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/mahabalipuram-shore-temple/" data-route="mahabalipuram-shore-temple">
     <span class="route-card-media">
       <span class="route-card-level">Easy</span>
       <span class="route-card-photo photo photo-missing"></span>
@@ -913,7 +934,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/khajuraho-temple-corridor/" data-route="khajuraho-temple-corridor">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/khajuraho-temple-corridor/" data-route="khajuraho-temple-corridor">
     <span class="route-card-media">
       <span class="route-card-level">Easy</span>
       <span class="route-card-photo photo photo-missing"></span>
@@ -935,7 +956,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/pondicherry-french-quarter/" data-route="pondicherry-french-quarter">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/pondicherry-french-quarter/" data-route="pondicherry-french-quarter">
     <span class="route-card-media">
       <span class="route-card-level">Easy</span>
       <span class="route-card-photo photo photo-missing"></span>
@@ -957,7 +978,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/coorg-plantation-hike/" data-route="coorg-plantation-hike">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/coorg-plantation-hike/" data-route="coorg-plantation-hike">
     <span class="route-card-media">
       <span class="route-card-level">Hard</span>
       <span class="route-card-photo photo photo-missing"></span>
@@ -979,7 +1000,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a><a class="route-card " href="/routes/udaipur-lake-palace-circuit/" data-route="udaipur-lake-palace-circuit">
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div><div class="catalogue-card-wrap"><a class="route-card " href="/routes/udaipur-lake-palace-circuit/" data-route="udaipur-lake-palace-circuit">
     <span class="route-card-media">
       <span class="route-card-level">Moderate</span>
       <span class="route-card-photo photo photo-missing"></span>
@@ -1001,7 +1022,7 @@
       </span>
       <span class="text-link">View Route <svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15"></path><path d="m13.6 6 5.9 6-5.9 6"></path></svg></span>
     </span>
-  </a></div>
+  </a><div class="catalogue-card-status"><span class="chip is-preview">Preview listing</span><span class="catalogue-card-langs"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.8 12h16.4"></path><path d="M12 3.6c2.3 2.4 3.4 5.3 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.3-3.4-8.4s1.1-6 3.4-8.4Z"></path></svg><span>No story language published yet</span></span></div></div></div>
       </section>
     </div>
   </div></main>
