@@ -239,10 +239,13 @@ test('findBuiltPages function works correctly', () => {
     assert.ok(aboutPage, 'About page not found');
     
     // Check nested page
-    const nestedPage = pages.find(p => p.path.endsWith('nested/deep/page.html'));
+    const nestedPath = path.join(tempDir, 'nested', 'deep', 'page.html');
+    const nestedPage = pages.find(p => path.relative(tempDir, p.path).replace(/\\/g, '/') === 'nested/deep/page.html');
     assert.ok(nestedPage, 'Nested page not found');
+    assert.equal(nestedPage.path, nestedPath);
     // normalPath only folds index.html into a folder address; any other file keeps its name.
     assert.equal(nestedPage.address, '/nested/deep/page.html');
+    assert.equal(new URL(nestedPage.url).pathname, '/nested/deep/page.html');
   } finally {
     rmSync(tempDir, { recursive: true });
   }

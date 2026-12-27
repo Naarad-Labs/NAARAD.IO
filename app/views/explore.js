@@ -12,6 +12,7 @@ import { atlasMarkup } from '../atlas.js';
 import { loadPreviewTiles } from '../previews.js';
 import * as Seo from '../seo.js';
 import { loadPrefs, savePrefs, clearPrefs } from '../filter-prefs.js';
+import { routeStatus } from '../urls.js';
 import * as I18n from '../i18n.js';
 
 const ROUTES_PREFS_KEY = 'naarad.filters.routes.v1';
@@ -34,6 +35,8 @@ let distance = 'any';
 let time = 'any';
 let level = 'any';
 let lang = 'any';
+let langMode = 'published';
+let plannedLang = 'any';
 let sort = 'default';
 let notify = null;
 let origin = null;
@@ -93,13 +96,32 @@ export function addRecentSuggestions() {
   }
 }
 
-function listedLanguages() {
-  const present = new Set(routes.flatMap((route) => route.languages || []));
+export function routePublishedLanguages(route) {
+  if (routeStatus(route) !== 'published') return [];
+  const hasStopContent = Array.isArray(route?.stops) && route.stops.some(
+    (stop) => Boolean((typeof stop?.story === 'string' && stop.story.trim()) || (typeof stop?.audio === 'string' && stop.audio.trim())),
+  );
+  if (!hasStopContent) return [];
+  return Data.publishedLanguages(route);
+}
+
+export function routePlannedLanguages(route) {
+  const published = new Set(routePublishedLanguages(route));
+  const listed = new Set([
+    ...Data.plannedLanguages(route),
+    ...(Array.isArray(route?.languages) ? route.languages : []),
+  ]);
+  return I18n.LANGUAGE_CODES.filter((code) => listed.has(code) && !published.has(code));
+}
+
+function publishedLanguages() {
+  const present = new Set(routes.flatMap((route) => routePublishedLanguages(route)));
   return I18n.LANGUAGE_CODES.filter((code) => present.has(code));
 }
 
-function publishedLanguageSet() {
-  return new Set(routes.flatMap((route) => Data.publishedLanguages(route)));
+function plannedLanguages() {
+  const present = new Set(routes.flatMap((route) => routePlannedLanguages(route)));
+  return I18n.LANGUAGE_CODES.filter((code) => present.has(code));
 }
 
 function suggestions() {
@@ -138,8 +160,20 @@ const sportLabel = (item) => I18n.t(item.key, item.label);
 const bandLabel = (band) => I18n.t(band[0], band[1]);
 const levelLabel = (code) => I18n.t(LEVELS[code][0], LEVELS[code][1]);
 const sortLabel = (code) => I18n.t(SORTS[code][0], SORTS[code][1]);
-const langOptionLabel = (code, published) => `${I18n.languageName(code)} (${published.has(code) ? I18n.t('lang_published', 'published') : I18n.t('lang_planned', 'planned')})`;
+const pubLangOptionLabel = (code) => `${I18n.languageName(code)} (${I18n.t('lang_published', 'published')})`;
+const plannedLangOptionLabel = (code) => `${I18n.languageName(code)} (${I18n.t('flt_planned_not_live', 'not live')})`;
 const countText = (total) => `${total} ${total === 1 ? I18n.t('flt_route_one', 'route') : I18n.t('flt_route_many', 'routes')}${origin && sort === 'default' ? ` · ${I18n.t('flt_nearest_first', 'nearest first')}` : ''}`;
+
+function routeLanguageStatusText(route) {
+  const pub = routePublishedLanguages(route).map((code) => I18n.languageName(code));
+  const plan = routePlannedLanguages(route).map((code) => I18n.languageName(code));
+  if (pub.length) {
+    const livePart = `${I18n.t('lang_published_label', 'Published')}: ${pub.join(', ')}`;
+    return plan.length ? `${livePart} · ${I18n.t('lang_planned_label', 'Planned')}: ${plan.join(', ')}` : livePart;
+  }
+  if (plan.length) return `${I18n.t('flt_planned_only_prefix', 'Planned only')}: ${plan.join(', ')}`;
+  return I18n.t('lang_none_published', 'No story language published yet');
+}
 
 function availableCollections() {
   const known = new Set(routes.map((route) => route.slug));
@@ -148,7 +182,6 @@ function availableCollections() {
 
 export function activeFilters() {
   const out = [];
-  const published = publishedLanguageSet();
   if (query.trim()) out.push(['query', `${I18n.t('ctrl_search', 'Search')}: ${query.trim()}`]);
   if (sport !== 'all') {
     const found = SPORTS.find((item) => item.id === sport);
@@ -164,10 +197,15 @@ export function activeFilters() {
   if (time !== 'any') out.push(['time', bandLabel(TIMES[time])]);
   if (level !== 'any') out.push(['level', levelLabel(level)]);
   if (lang !== 'any') {
-    const prefix = published.has(lang)
-      ? I18n.t('lang_published_label', 'Published')
-      : I18n.t('lang_planned_label', 'Planned');
-    out.push(['lang', `${prefix}: ${I18n.languageName(lang)}`]);
+    out.push(['lang', `${I18n.t('flt_pub_audio_chip', 'Published audio')}: ${I18n.languageName(lang)}`]);
+  }
+  if (langMode === 'planned') {
+    out.push([
+      'planned',
+      plannedLang !== 'any'
+        ? `${I18n.t('flt_planned_chip', 'Planned (not live)')}: ${I18n.languageName(plannedLang)}`
+        : I18n.t('flt_planned_browse_chip', 'Planned translations (not live)'),
+    ]);
   }
   return out;
 }
@@ -182,6 +220,10 @@ export function filterParams() {
   if (time !== 'any') params.t = time;
   if (level !== 'any') params.lv = level;
   if (lang !== 'any') params.lang = lang;
+  if (langMode === 'planned') {
+    if (plannedLang !== 'any') params.planned = plannedLang;
+    else params.lmode = 'planned';
+  }
   if (sort !== 'default') params.sort = sort;
   return params;
 }
@@ -190,9 +232,13 @@ function matches(route) {
   if (distance !== 'any' && !inBand(route.distanceM, DISTANCES[distance])) return false;
   if (time !== 'any' && !inBand(route.durationMin, TIMES[time])) return false;
   if (level !== 'any' && route.difficulty !== level) return false;
-  if (lang !== 'any' && !(route.languages || []).includes(lang)) return false;
+  if (lang !== 'any' && !routePublishedLanguages(route).includes(lang)) return false;
+  if (langMode === 'planned') {
+    const planned = routePlannedLanguages(route);
+    if (plannedLang !== 'any' ? !planned.includes(plannedLang) : !planned.length) return false;
+  }
   if (sport !== 'all' && route.sport !== sport) return false;
-  if (withStories && !route.hasStops) return false;
+  if (withStories && routeStatus(route) !== 'published') return false;
   if (region !== 'all' && route.region !== region) return false;
   if (collection !== 'all') {
     const chosen = collections.find((item) => item.slug === collection);
@@ -200,6 +246,9 @@ function matches(route) {
   }
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return true;
+  const searchableLangs = langMode === 'planned'
+    ? [...routePublishedLanguages(route), ...routePlannedLanguages(route)]
+    : routePublishedLanguages(route);
   const haystack = [
     route.name,
     route.location,
@@ -211,7 +260,7 @@ function matches(route) {
     route.surface,
     route.difficulty,
     ...(route.themes || []),
-    ...(route.languages || []).flatMap((code) => [code, I18n.languageName(code, 'en'), I18n.languageName(code)]),
+    ...searchableLangs.flatMap((code) => [code, I18n.languageName(code, 'en'), I18n.languageName(code)]),
   ].filter(Boolean).join(' ').toLocaleLowerCase();
   return terms.every((term) => haystack.includes(term));
 }
@@ -228,9 +277,18 @@ export function filteredRoutes() {
 function grid(list) {
   if (!list.length) {
     const hasFilters = activeFilters().length > 0;
-    return `<div class="empty-state catalogue-empty">${icon('search')}<div><strong>${escapeHtml(I18n.t('disc_no_routes', 'No matching routes'))}</strong><p${I18n.contentLangAttr()}>${hasFilters ? 'No routes in the catalog match your current filters.' : 'Try another place, theme or route name.'}</p><div class="catalogue-empty-actions">${hasFilters ? `<button type="button" class="button button-sm" data-clear-all>${escapeHtml(I18n.t('ctrl_reset_filters', 'Reset filters'))}</button>` : ''}<a class="text-link" href="/collections/" data-view="collections">${escapeHtml(I18n.t('ctrl_browse_collections', 'Browse collections'))} ${icon('arrow')}</a></div></div></div>`;
+    const emptyBody = hasFilters
+      ? I18n.t('flt_empty_filtered', 'No routes in the catalog match your current filters.')
+      : I18n.t('flt_empty_query', 'Try another place, theme or route name.');
+    return `<div class="empty-state catalogue-empty">${icon('search')}<div><strong>${escapeHtml(I18n.t('disc_no_routes', 'No matching routes'))}</strong><p>${escapeHtml(emptyBody)}</p><div class="catalogue-empty-actions">${hasFilters ? `<button type="button" class="button button-sm" data-clear-all>${escapeHtml(I18n.t('ctrl_reset_filters', 'Reset filters'))}</button>` : ''}<a class="text-link" href="/collections/" data-view="collections">${escapeHtml(I18n.t('ctrl_browse_collections', 'Browse collections'))} ${icon('arrow')}</a></div></div></div>`;
   }
-  return list.map((route) => routeCard(route)).join('');
+  return list.map((route) => {
+    const status = routeStatus(route);
+    const statusLabel = status === 'published'
+      ? I18n.t('disc_published', 'Published walk')
+      : I18n.t('disc_preview', 'Preview listing');
+    return `<div class="catalogue-card-wrap">${routeCard(route)}<div class="catalogue-card-status"><span class="chip ${status === 'published' ? 'is-published' : 'is-preview'}">${escapeHtml(statusLabel)}</span><span class="catalogue-card-langs">${icon('globe')}<span>${escapeHtml(routeLanguageStatusText(route))}</span></span></div></div>`;
+  }).join('');
 }
 
 function persistFilterState() {
@@ -256,7 +314,13 @@ export function applyFilters({ persist = true, push = false } = {}) {
 function syncControls() {
   const set = (selector, value) => { const node = document.querySelector(selector); if (node && node.value !== value) node.value = value; };
   set('[data-filter="distance"]', distance); set('[data-filter="time"]', time); set('[data-filter="lang"]', lang);
+  set('[data-filter="planned"]', plannedLang);
   set('[data-filter="sort"]', sort); set('[data-filter="collection"]', collection); set('[data-filter-region]', region);
+  document.querySelectorAll('[data-filter="langMode"]').forEach((input) => {
+    input.checked = input.value === langMode;
+  });
+  const plannedWrap = document.querySelector('[data-planned-wrap]');
+  if (plannedWrap) plannedWrap.hidden = langMode !== 'planned';
   document.querySelectorAll('[data-filter-level]').forEach((button) => {
     const on = button.dataset.filterLevel === level;
     button.classList.toggle('is-active', on); button.setAttribute('aria-pressed', String(on));
@@ -268,7 +332,7 @@ function syncControls() {
   const stories = document.querySelector('[data-filter-stories]');
   if (stories) stories.checked = withStories;
   const langNote = document.querySelector('#catalogue-lang-note');
-  if (langNote) langNote.hidden = !(lang !== 'any' && !publishedLanguageSet().has(lang));
+  if (langNote) langNote.hidden = langMode !== 'planned';
   const chips = activeFilters();
   const resetBtn = document.querySelector('[data-filters-reset]');
   if (resetBtn) resetBtn.hidden = !chips.length;
@@ -286,7 +350,19 @@ export function setFilter(name, value) {
   if (name === 'distance') distance = Object.hasOwn(DISTANCES, clean) ? clean : 'any';
   if (name === 'time') time = Object.hasOwn(TIMES, clean) ? clean : 'any';
   if (name === 'level') level = Object.hasOwn(LEVELS, clean) && clean !== level ? clean : 'any';
-  if (name === 'lang') lang = clean === 'any' || listedLanguages().includes(clean) ? clean : 'any';
+  if (name === 'lang') lang = clean === 'any' || publishedLanguages().includes(clean) ? clean : 'any';
+  if (name === 'langMode') {
+    langMode = clean === 'planned' ? 'planned' : 'published';
+    if (langMode !== 'planned') plannedLang = 'any';
+  }
+  if (name === 'planned') {
+    if (plannedLanguages().includes(clean)) {
+      plannedLang = clean;
+      langMode = 'planned';
+    } else {
+      plannedLang = 'any';
+    }
+  }
   if (name === 'sort') sort = Object.hasOwn(SORTS, clean) ? clean : 'default';
   if (name === 'collection') collection = availableCollections().some((item) => item.slug === clean) ? clean : 'all';
   applyFilters({ persist: true, push: true });
@@ -302,6 +378,7 @@ function reset(name) {
   if (name === 'time') time = 'any';
   if (name === 'level') level = 'any';
   if (name === 'lang') lang = 'any';
+  if (name === 'planned') { plannedLang = 'any'; langMode = 'published'; }
 }
 
 export function clearFilter(name) { reset(name); applyFilters({ persist: true, push: true }); }
@@ -347,7 +424,9 @@ export function restoreSavedFilters(hasExplicitParams = false) {
   region = regions.find((name) => name.toLocaleLowerCase() === rawRegion) || 'all';
   const rawCol = raw('collection').toLowerCase();
   collection = colList.find((item) => item.slug === rawCol)?.slug || 'all';
-  lang = pick('lang', listedLanguages()) || 'any';
+  lang = pick('lang', publishedLanguages()) || 'any';
+  plannedLang = pick('planned', plannedLanguages()) || 'any';
+  langMode = plannedLang !== 'any' || raw('lmode').toLowerCase() === 'planned' ? 'planned' : 'published';
   if (!query && !Object.keys(filterParams()).length) return false;
   if (typeof document !== 'undefined') {
     const input = document.querySelector('#catalogue-query');
@@ -373,7 +452,7 @@ export async function render(context = {}) {
   const themes = [...new Set(routes.flatMap((route) => route.themes || []))];
   query = String(context.query ?? context.params?.get('q') ?? '').trim().slice(0, 120);
   origin = null;
-  distance = 'any'; time = 'any'; level = 'any'; lang = 'any'; sort = 'default';
+  distance = 'any'; time = 'any'; level = 'any'; lang = 'any'; langMode = 'published'; plannedLang = 'any'; sort = 'default';
   sport = 'all'; region = 'all'; collection = 'all'; withStories = false;
   if (context.params) {
     const params = context.params;
@@ -392,16 +471,18 @@ export async function render(context = {}) {
     region = regions.find((name) => name.toLocaleLowerCase() === rawRegion) || 'all';
     const rawCol = raw('collection').toLowerCase();
     collection = colList.find((item) => item.slug === rawCol)?.slug || 'all';
-    lang = pick('lang', listedLanguages()) || 'any';
+    lang = pick('lang', publishedLanguages()) || 'any';
+    plannedLang = pick('planned', plannedLanguages()) || 'any';
+    langMode = plannedLang !== 'any' || raw('lmode').toLowerCase() === 'planned' ? 'planned' : 'published';
     if (!query && raw('theme')) {
       const matchedTheme = themes.find((name) => name.toLocaleLowerCase() === raw('theme').toLocaleLowerCase());
       if (matchedTheme) query = matchedTheme;
     }
   }
   const shown = filteredRoutes();
-  const withStops = routes.filter((route) => route.hasStops).length;
-  const langs = listedLanguages();
-  const published = publishedLanguageSet();
+  const withStops = routes.filter((route) => routeStatus(route) === 'published').length;
+  const pubLangs = publishedLanguages();
+  const planLangs = plannedLanguages();
   const removeWord = I18n.t('flt_remove', 'Remove');
   const cLang = I18n.contentLangAttr();
 
@@ -473,13 +554,34 @@ export async function render(context = {}) {
             ${Object.keys(LEVELS).map((key) => `<button type="button" data-filter-level="${key}" class="${key === level ? 'is-active' : ''}" aria-pressed="${key === level}">${escapeHtml(levelLabel(key))}</button>`).join('')}
           </div>
         </fieldset>
-        ${langs.length ? `<fieldset>
-          <legend>${escapeHtml(I18n.t('disc_lang', 'Language listed'))}</legend>
-          <label class="sr-only" for="filter-lang">${escapeHtml(I18n.t('disc_lang', 'Language listed'))}</label>
-          <select id="filter-lang" data-filter="lang">
-            <option value="any">${escapeHtml(I18n.t('disc_any_lang', 'Any language'))}</option>
-            ${langs.map((code) => `<option value="${code}" ${code === lang ? 'selected' : ''}>${escapeHtml(langOptionLabel(code, published))}</option>`).join('')}
+        ${pubLangs.length ? `<fieldset>
+          <legend>${escapeHtml(I18n.t('flt_pub_audio_lang', 'Published audio language'))}</legend>
+          <label class="sr-only" for="filter-lang">${escapeHtml(I18n.t('flt_pub_audio_lang', 'Published audio language'))}</label>
+          <select id="filter-lang" data-filter="lang" aria-describedby="filter-lang-hint">
+            <option value="any">${escapeHtml(I18n.t('flt_pub_audio_any', 'Any published language'))}</option>
+            ${pubLangs.map((code) => `<option value="${code}" ${code === lang ? 'selected' : ''}>${escapeHtml(pubLangOptionLabel(code))}</option>`).join('')}
           </select>
+          <p id="filter-lang-hint" class="data-note filter-hint">${escapeHtml(I18n.t('flt_pub_audio_hint', 'Matches only routes with live published stop stories (read aloud in browser).'))}</p>
+        </fieldset>` : ''}
+        ${planLangs.length ? `<fieldset>
+          <legend>${escapeHtml(I18n.t('flt_lang_mode', 'Language mode'))}</legend>
+          <div class="filter-mode-group">
+            <label class="filter-radio">
+              <input type="radio" name="catalogue-lang-mode" value="published" data-filter="langMode"${langMode === 'published' ? ' checked' : ''}>
+              <span>${escapeHtml(I18n.t('flt_mode_published', 'Published only'))}</span>
+            </label>
+            <label class="filter-radio">
+              <input type="radio" name="catalogue-lang-mode" value="planned" data-filter="langMode"${langMode === 'planned' ? ' checked' : ''}>
+              <span>${escapeHtml(I18n.t('flt_mode_planned', 'Browse planned translations'))}</span>
+            </label>
+          </div>
+          <div class="filter-planned-wrap" data-planned-wrap${langMode === 'planned' ? '' : ' hidden'}>
+            <label class="sr-only" for="filter-planned">${escapeHtml(I18n.t('flt_planned_lang', 'Planned translation (not live)'))}</label>
+            <select id="filter-planned" data-filter="planned" aria-describedby="catalogue-lang-note">
+              <option value="any">${escapeHtml(I18n.t('flt_planned_any', 'Any planned language'))}</option>
+              ${planLangs.map((code) => `<option value="${code}" ${code === plannedLang ? 'selected' : ''}>${escapeHtml(plannedLangOptionLabel(code))}</option>`).join('')}
+            </select>
+          </div>
         </fieldset>` : ''}
         <fieldset>
           <legend>${escapeHtml(I18n.t('flt_content', 'Content'))}</legend>
@@ -506,7 +608,7 @@ export async function render(context = {}) {
           </div>
         </div>
         <div id="active-filters" class="active-filters" aria-label="${escapeHtml(I18n.t('flt_active', 'Active filters'))}" ${activeFilters().length ? '' : 'hidden'}>${activeFilters().map(([key, label]) => `<button type="button" class="filter-pill" data-clear-filter="${escapeHtml(key)}" aria-label="${escapeHtml(removeWord)} ${escapeHtml(label)}">${escapeHtml(label)} <span aria-hidden="true">×</span></button>`).join('')}${activeFilters().length ? `<button type="button" class="text-link" data-clear-all>${escapeHtml(I18n.t('ctrl_clear_all', 'Clear all filters'))}</button>` : ''}</div>
-        <p id="catalogue-lang-note" class="data-note"${lang !== 'any' && !published.has(lang) ? '' : ' hidden'}>${escapeHtml(I18n.t('lang_planned_only_note', 'Published route stories are currently in English only. Routes below list this language as planned.'))}</p>
+        <p id="catalogue-lang-note" class="catalogue-lang-banner"${langMode === 'planned' ? '' : ' hidden'}>${escapeHtml(I18n.t('flt_planned_browse_note', 'Planned-language browse mode: these translations are listed as planned only and are not live yet. Published stop stories on each route remain in their published language.'))}</p>
         <div id="catalogue-grid" class="route-card-grid">${grid(shown)}</div>
       </section>
     </div>

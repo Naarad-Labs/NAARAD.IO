@@ -58,7 +58,12 @@ test('venues route is wired into urls, shell navigation, footer, redirect script
   assert.match(shell, /id="nav-venues" href="\/venues\/" data-view="venues">Venues<\/a>/);
   const footer = shell.match(/<footer[\s\S]*?<\/footer>/)[0];
   assert.match(footer, /href="\/venues\/" data-view="venues">Venues<\/a>/);
-  assert.match(shell, /explore\|routes\|stories\|creators\|venues\|journey\|about/);
+  const redirectMatch = shell.match(/\/\^\\\/\(([a-z|]+)\)\$\/\.test\(path\)/);
+  assert.ok(redirectMatch, 'shell redirect regex for top-level routes should be present');
+  const redirectedSections = new Set(redirectMatch[1].split('|'));
+  for (const section of new Set([...Urls.SECTIONS, 'collections', 'venues'])) {
+    assert.ok(redirectedSections.has(section), `shell redirect should include /${section}`);
+  }
 
   const main = fs.readFileSync(new URL('app/main.js', ROOT), 'utf8');
   assert.match(main, /name:\s*'venues',\s*path:\s*'\/venues\/',\s*view:\s*'info',\s*nav:\s*'venues'/);
