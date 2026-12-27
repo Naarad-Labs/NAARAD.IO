@@ -1,9 +1,11 @@
-/* About, the not-found page, and anything else that is a page of prose,
-   usually with a picture. */
-
 import { picture, escapeHtml } from '../media.js';
 import { icon } from '../icons.js';
-import { sectionPath, routePath, PILOT_VISITOR_SIGNIN, PILOT_CREATOR_SIGNIN, PILOT_VENUE_PORTAL } from '../urls.js';
+import * as Data from '../data.js';
+import {
+  PILOT_ORIGIN, sectionPath, routePath, absoluteUrl, pilotRouteUrl, routeStatus, isValidSlug,
+  PILOT_VISITOR_SIGNIN, PILOT_CREATOR_SIGNIN, PILOT_VENUE_PORTAL,
+} from '../urls.js';
+import { copyLink, shareLink } from '../share.js';
 import * as Seo from '../seo.js';
 import * as I18n from '../i18n.js';
 import { loadPrefs, savePrefs, clearPrefs } from '../filter-prefs.js';
@@ -11,7 +13,7 @@ import { loadPrefs, savePrefs, clearPrefs } from '../filter-prefs.js';
 export const VENUE_CHECKLIST_KEY = 'naarad.venue-checklist.v1';
 
 const VENUE_CHECKLIST = [
-  { id: 'portal', key: 'venue_check_step_portal', fallback: 'Sign in at the venue partner portal and verify anonymous walk count export.', linkLabelKey: 'ctrl_venue_portal', linkFallback: 'Open venue partner portal', href: PILOT_VENUE_PORTAL },
+  { id: 'portal', key: 'venue_check_step_portal', fallback: 'Review the optional venue partner portal on app.naarad.io (prospective pilot access; this public site collects no visitor analytics).', linkLabelKey: 'ctrl_venue_portal', linkFallback: 'Open venue partner portal', href: PILOT_VENUE_PORTAL },
   { id: 'route', key: 'venue_check_step_route', fallback: 'Choose the public route URL (or specific stop link) for your entrance sign.', linkLabelKey: 'ctrl_browse_all', linkFallback: 'Browse all routes', view: 'routes' },
   { id: 'status', key: 'venue_check_step_status', fallback: 'Check whether the route is a published walk with stops or a preview listing.', linkLabelKey: 'disc_finder_eyebrow', linkFallback: 'Itinerary finder', href: '/explore/#itinerary-finder', view: 'explore' },
   { id: 'qr', key: 'venue_check_step_qr', fallback: 'Test scanning the QR link on iOS and Android without signing in.', linkLabelKey: 'ctrl_view_route', linkFallback: 'View route', href: routePath('hampi-heritage-trail') },
@@ -19,6 +21,11 @@ const VENUE_CHECKLIST = [
 ];
 
 const HERO_SIZES = '(max-width: 1023px) 100vw, 46vw';
+const isPrerender = () => Boolean(globalThis.__NAARAD_PRERENDER__);
+
+let cachedRoutes = [];
+let chooserState = { slug: null, stop: null };
+let eventsBound = false;
 
 const PAGES = {
   about: {
@@ -47,7 +54,7 @@ const PAGES = {
     eyebrowKey: 'venue_eyebrow',
     eyebrow: 'Venue partners',
     title: 'Guides for museums, <br><span class="accent">sites and exhibitions.</span>',
-    lede: 'Connect visitors at your entrance straight to a published Naarad walking route, and sign in to the venue partner portal to view and export anonymous walk counts for your venue.',
+    lede: 'Connect visitors at your entrance straight to a published Naarad walking route on naarad.io, and inspect the optional pilot venue portal on app.naarad.io.',
     photo: 'hampi-gopuram',
     actions: [
       { labelKey: 'ctrl_venue_portal', label: 'Open venue partner portal', href: PILOT_VENUE_PORTAL, primary: true },
@@ -57,41 +64,42 @@ const PAGES = {
       {
         headingKey: 'venue_workflow',
         heading: 'Partner workflow',
-        body: 'Everything a venue team needs is ready in three practical steps, without forcing visitors to download a separate app.',
+        body: 'Prepare verified public entrance links right here for published walks, while keeping optional pilot portal access separate.',
         points: [
-          'Sign in at the venue partner portal to check and export anonymous walk counts for your venue.',
-          'Print a QR code pointing to your route page on naarad.io at the ticket counter, foyer or first gallery.',
-          'Let visitors open, read and listen as guests immediately; signing in is optional and separate from browsing.',
+          'Pick a published walk or individual stop in the entrance-link chooser below and copy the public URL for your print QR tool.',
+          'Let visitors open, read, and use device read-aloud as guests immediately in their browser with no login gate and no tracking on this site.',
+          'Use the optional pilot venue partner portal on app.naarad.io only for pilot partner accounts; this public site does not collect or report visitor analytics.',
         ],
       },
       {
         headingKey: 'venue_qr',
         heading: 'QR scan-to-tour instructions',
-        body: 'Link entrance signage directly to the public route address (such as /routes/hampi-heritage-trail/) or to a specific stop (?stop=2).',
+        body: 'Link entrance signage directly to a published public route address (such as /routes/hampi-heritage-trail/) or to a specific stop (?stop=2).',
         points: [
+          'Paste the copied link into your venue team’s own print QR tool; this page calls no external QR API.',
           'Visitors scan with their phone camera and open the walk in their mobile browser with no login gate.',
-          'Place QR signs where mobile signal is reliable so the route page and written stop stories load cleanly at the start.',
-          'Test the printed link on both iOS and Android cameras before putting signage on display.',
+          'Place QR signs where mobile signal is reliable and test the link on both iOS and Android before display.',
         ],
       },
       {
         headingKey: 'venue_offline',
         heading: 'On-site and offline visitor guidance',
-        body: 'Share accurate expectations on signage so visitors know what works when reception drops indoors.',
+        body: 'Share accurate expectations on signage so visitors know what works indoors and what is still prospective.',
         points: [
-          'Once a visitor opens a route online, the page and cached stop text stay readable if signal drops, and device read-aloud works from that written text.',
-          'Interactive map tiles require a live data connection; downloadable offline map packs and recorded audio bundles are not part of this release.',
-          'Remind visitors to bring headphones for quiet galleries and keep the browser tab open as they walk.',
+          'Once a visitor opens a published route online, the cached page and written English stop stories stay readable offline and work with device read-aloud.',
+          'Interactive map tiles require a live data connection; downloadable offline map packs, recorded creator audio, and non-English story editions are not yet published.',
+          'Step-free and wheelchair accessibility have not been surveyed across routes; remind visitors to check local site access and bring headphones for quiet galleries.',
         ],
       },
     ],
+    chooser: true,
     checklist: true,
     roles: [
       {
         eyebrowKey: 'venue_eyebrow',
         eyebrow: 'Venue partners',
         heading: 'Museums, sites and exhibitions',
-        copy: 'View and export anonymous walk counts for your own venue.',
+        copy: 'Optional pilot venue partner portal on app.naarad.io (separate from this static site; no live visitor analytics are collected here).',
         primary: { labelKey: 'ctrl_venue_portal_short', label: 'Venue partner portal', href: PILOT_VENUE_PORTAL, primary: true },
       },
       {
@@ -112,7 +120,6 @@ const PAGES = {
       },
     ],
   },
-  // What 404.html shows for an address that has no page.
   'not-found': {
     eyebrowKey: 'info_not_found_eyebrow',
     eyebrow: 'Page not found',
@@ -135,6 +142,251 @@ function actionLink(action, primaryDefault = false) {
   const label = action.labelKey ? I18n.t(action.labelKey, action.label) : action.label;
   return `<a class="button${isPrimary ? ' button-primary' : ''}${action.small ? ' button-sm' : ''}" href="${escapeHtml(href)}"${viewAttr}>${escapeHtml(label)} ${icon('arrow')}</a>`;
 }
+
+async function loadVenueRoutes() {
+  try {
+    cachedRoutes = await Data.loadRoutes();
+  } catch {
+    cachedRoutes = [];
+  }
+  return cachedRoutes;
+}
+
+export function entranceLinkModel(routes = [], { slug = null, stop = null } = {}) {
+  const list = Array.isArray(routes) ? routes : [];
+  const published = list.filter((item) => routeStatus(item) === 'published' && item.stops?.length);
+  const preview = list.filter((item) => !(routeStatus(item) === 'published' && item.stops?.length));
+  const route = (slug ? list.find((item) => item.slug === slug) : null) || published[0] || list[0] || null;
+  const isPublished = Boolean(route && routeStatus(route) === 'published' && route.stops?.length);
+  const stops = isPublished ? route.stops : [];
+  const firstStopOrder = stops[0]?.order ?? 1;
+  const requested = stop != null && stop !== '' ? Number(stop) : null;
+  const selectedStop = isPublished && Number.isInteger(requested)
+    ? (stops.find((item) => item.order === requested) || null)
+    : null;
+  const queryStop = selectedStop && selectedStop.order !== firstStopOrder ? selectedStop.order : null;
+  const valid = Boolean(route && isValidSlug(route.slug));
+  const publicPath = valid ? routePath(route.slug, queryStop) : null;
+  const publicUrl = publicPath ? absoluteUrl(publicPath) : null;
+  const appUrl = valid ? pilotRouteUrl(route, { stop: queryStop }) : null;
+  const canSignage = Boolean(isPublished && publicPath && publicUrl && appUrl);
+  const publishedLangs = route ? Data.publishedLanguages(route) : [];
+  const plannedLangs = route ? Data.plannedLanguages(route) : [];
+  return {
+    routes: list,
+    published,
+    preview,
+    route,
+    isPublished,
+    stops,
+    selectedStop,
+    stopOrder: selectedStop ? selectedStop.order : null,
+    publicPath,
+    publicUrl,
+    appUrl,
+    canSignage,
+    publishedLangs,
+    plannedLangs,
+  };
+}
+
+function renderStopOptions(model) {
+  if (!model.canSignage) {
+    return `<option value="">${escapeHtml(I18n.t('disc_stops_unpub', 'Stops not published'))}</option>`;
+  }
+  const stopWord = I18n.t('venue_chooser_stop_prefix', 'Stop');
+  return [
+    `<option value=""${model.stopOrder == null ? ' selected' : ''}>${escapeHtml(I18n.t('venue_chooser_whole_route', 'Whole route (opens at stop 1)'))}</option>`,
+    ...model.stops.map((stop) => `<option value="${stop.order}"${model.stopOrder === stop.order ? ' selected' : ''}>${escapeHtml(stopWord)} ${stop.order}: ${escapeHtml(stop.name)}</option>`),
+  ].join('');
+}
+
+function chooserLanguageText(model) {
+  const pub = model.publishedLangs.map((code) => I18n.languageName(code));
+  const plan = model.plannedLangs.map((code) => I18n.languageName(code));
+  if (pub.length) {
+    const base = `${pub.join(', ')} (${I18n.t('lang_published', 'published')})`;
+    return plan.length ? `${base} · ${I18n.t('lang_planned_label', 'Planned')}: ${plan.join(', ')}` : base;
+  }
+  return I18n.t('lang_none_published', 'No story language published yet');
+}
+
+function renderChooserOutput(model) {
+  const cLang = I18n.contentLangAttr();
+  if (!model.route) {
+    return `<div class="empty-state">${icon('pin')}<div><strong>${escapeHtml(I18n.t('venue_chooser_empty', 'No catalogue routes are loaded right now.'))}</strong></div></div>`;
+  }
+  const { route } = model;
+  const statusLabel = model.isPublished
+    ? I18n.t('disc_published', 'Published walk')
+    : I18n.t('disc_preview', 'Preview listing');
+  const duration = Data.formatDuration(route.durationMin) || I18n.t('disc_not_measured', Data.NOT_MEASURED);
+  const distance = Data.formatDistance(route.distanceM) || I18n.t('disc_not_measured', Data.NOT_MEASURED);
+  const stopsText = model.isPublished
+    ? `${route.stopCount} ${I18n.t('flt_stops_word', 'stops')}`
+    : I18n.t('disc_stops_unpub', 'Stops not published');
+  const disabledAttr = model.canSignage ? '' : ' disabled aria-disabled="true"';
+  const shareTitle = model.selectedStop ? `${route.name} · ${model.selectedStop.name}` : route.name;
+
+  return `<div class="chooser-meta">
+      <span class="chip ${model.isPublished ? 'is-published' : 'is-preview'}">${escapeHtml(statusLabel)}</span>
+      <div class="chooser-meta-facts">
+        <span${cLang}>${icon('pin')}${escapeHtml(route.location || route.region || 'India')}</span>
+        <span>${icon('flag')}${escapeHtml(stopsText)}</span>
+        <span>${icon('clock')}${escapeHtml(duration)}</span>
+        <span>${icon('walk')}${escapeHtml(distance)}</span>
+        <span>${icon('globe')}${escapeHtml(chooserLanguageText(model))}</span>
+      </div>
+    </div>
+    ${model.canSignage ? '' : `<div class="empty-state chooser-disabled-notice" role="status">${icon('sparkle')}<div>
+      <strong>${escapeHtml(I18n.t('venue_chooser_disabled_title', 'Not ready for entrance signage'))}</strong>
+      <p>${escapeHtml(I18n.t('venue_chooser_disabled_body', 'Stops and stories are not published for this route yet. Stop selection and signage link actions stay disabled until stops are published; choose a published walk above for signage.'))}</p>
+    </div></div>`}
+    <div class="chooser-links">
+      <div class="chooser-link-card${model.canSignage ? '' : ' is-disabled'}">
+        <span class="chooser-link-label">${escapeHtml(I18n.t('venue_chooser_public_label', 'Public entrance URL (live on naarad.io)'))}</span>
+        <code class="chooser-url" data-venue-public-url>${escapeHtml(model.canSignage ? model.publicUrl : (model.publicUrl || '—'))}</code>
+        <div class="chooser-actions">
+          <button type="button" class="button button-primary button-sm" data-action="copy-link" data-share-url="${escapeHtml(model.canSignage ? model.publicPath : '')}"${disabledAttr}>${icon('link')} <span>${escapeHtml(I18n.t('venue_chooser_copy_public', 'Copy public link'))}</span></button>
+          <button type="button" class="button button-sm" data-action="share" data-share-url="${escapeHtml(model.canSignage ? model.publicPath : '')}"${disabledAttr}>${icon('share')} <span>${escapeHtml(I18n.t('venue_chooser_share_public', 'Share public link'))}</span></button>
+          ${model.publicPath ? `<a class="text-link" href="${escapeHtml(model.publicPath)}" data-route="${escapeHtml(route.slug)}">${escapeHtml(model.canSignage ? I18n.t('venue_chooser_open_public', 'Open public page') : I18n.t('venue_chooser_open_preview', 'Inspect preview page'))} ${icon('arrow')}</a>` : ''}
+        </div>
+      </div>
+      <div class="chooser-link-card${model.canSignage ? '' : ' is-disabled'}">
+        <span class="chooser-link-label">${escapeHtml(I18n.t('venue_chooser_app_label', 'Visitor-app link preview (pilot handoff on app.naarad.io)'))}</span>
+        <code class="chooser-url" data-venue-app-url>${escapeHtml(model.canSignage ? model.appUrl : (model.appUrl || '—'))}</code>
+        <div class="chooser-actions">
+          <button type="button" class="button button-sm" data-venue-app-copy="${escapeHtml(model.canSignage ? model.appUrl : '')}"${disabledAttr}>${icon('link')} <span>${escapeHtml(I18n.t('venue_chooser_copy_app', 'Copy visitor-app link'))}</span></button>
+          <button type="button" class="button button-sm" data-venue-app-share="${escapeHtml(model.canSignage ? model.appUrl : '')}" data-venue-app-title="${escapeHtml(shareTitle)}"${disabledAttr}>${icon('share')} <span>${escapeHtml(I18n.t('venue_chooser_share_app', 'Share visitor-app link'))}</span></button>
+          ${model.canSignage ? `<a class="text-link" href="${escapeHtml(model.appUrl)}">${escapeHtml(I18n.t('ctrl_open_route_app', 'Open route in visitor app'))} ${icon('arrow')}</a>` : ''}
+        </div>
+      </div>
+    </div>
+    <p class="data-note chooser-feedback" data-venue-chooser-feedback aria-live="polite"></p>`;
+}
+
+function renderEntranceChooser(routes, selection = {}) {
+  const model = entranceLinkModel(routes, selection);
+  const cLang = I18n.contentLangAttr();
+  const routeOption = (route) => {
+    const place = route.location || route.region || '';
+    const suffix = route.hasStops
+      ? `${route.stopCount} ${I18n.t('flt_stops_word', 'stops')}`
+      : I18n.t('disc_preview', 'Preview listing');
+    return `<option value="${escapeHtml(route.slug)}"${model.route?.slug === route.slug ? ' selected' : ''}>${escapeHtml(route.name)}${place ? ` — ${escapeHtml(place)}` : ''} (${escapeHtml(suffix)})</option>`;
+  };
+  return `<section class="info-chooser" id="venue-entrance-chooser" aria-labelledby="venue-chooser-title">
+    <div class="info-roles-head">
+      <p class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('venue_chooser_eyebrow', 'Entrance-link chooser'))}</p>
+      <h2 id="venue-chooser-title" class="section-title">${escapeHtml(I18n.t('venue_chooser_title', 'Build a verified public signage link.'))}</h2>
+      <p class="data-note">${escapeHtml(I18n.t('venue_chooser_intro', 'Choose a published walk or a specific stop from the catalogue, preview the exact public and visitor-app URLs, and copy or share locally. No QR API, visitor tracking, or account is used.'))}</p>
+    </div>
+    <form class="chooser-controls" data-venue-chooser-form>
+      <label class="field">
+        <span>${escapeHtml(I18n.t('venue_chooser_route', 'Catalogue route'))}</span>
+        <select id="venue-entrance-route" data-venue-chooser="route"${model.routes.length ? '' : ' disabled'}>
+          ${model.published.length ? `<optgroup label="${escapeHtml(I18n.t('venue_chooser_group_pub', 'Published walks (ready for signage)'))}">${model.published.map(routeOption).join('')}</optgroup>` : ''}
+          ${model.preview.length ? `<optgroup label="${escapeHtml(I18n.t('venue_chooser_group_prev', 'Preview listings (stops not published)'))}">${model.preview.map(routeOption).join('')}</optgroup>` : ''}
+        </select>
+      </label>
+      <label class="field">
+        <span>${escapeHtml(I18n.t('venue_chooser_stop', 'Entrance target'))}</span>
+        <select id="venue-entrance-stop" data-venue-chooser="stop"${model.canSignage ? '' : ' disabled'}>
+          ${renderStopOptions(model)}
+        </select>
+      </label>
+    </form>
+    <div class="chooser-output" data-venue-chooser-output>${renderChooserOutput(model)}</div>
+    <ul class="chooser-scope">
+      <li><b>${escapeHtml(I18n.t('venue_chooser_live_label', 'Live now on naarad.io:'))}</b> <span${cLang}>public route and stop URLs for published walks, written English stop stories, browser read-aloud, local offline page caching, and local link copy/share without tracking or QR APIs.</span></li>
+      <li><b>${escapeHtml(I18n.t('venue_chooser_pilot_label', 'Prospective pilot (separate on app.naarad.io):'))}</b> <span${cLang}>optional venue partner portal, optional visitor sync sign-in, recorded creator narration, planned non-English stories, and future accessibility surveys (step-free accessibility is not surveyed and no visitor analytics are collected on this site).</span></li>
+    </ul>
+  </section>`;
+}
+
+function paintChooser(updateStops = false) {
+  if (typeof document === 'undefined') return;
+  const output = document.querySelector('[data-venue-chooser-output]');
+  if (!output) return;
+  const model = entranceLinkModel(cachedRoutes, chooserState);
+  chooserState = { slug: model.route?.slug || null, stop: model.stopOrder };
+  if (updateStops) {
+    const stopSelect = document.querySelector('#venue-entrance-stop');
+    if (stopSelect) {
+      stopSelect.disabled = !model.canSignage;
+      stopSelect.innerHTML = renderStopOptions(model);
+    }
+  }
+  output.innerHTML = renderChooserOutput(model);
+}
+
+function flashButtonCopied(button) {
+  const label = button?.querySelector('span');
+  if (!label) return;
+  const prev = button.dataset.copyLabel || label.textContent;
+  button.dataset.copyLabel = prev;
+  label.textContent = I18n.t('ctrl_copied', 'Copied');
+  clearTimeout(button._copyTimer);
+  button._copyTimer = setTimeout(() => { label.textContent = prev; }, 2200);
+}
+
+function setChooserFeedback(text) {
+  const node = document.querySelector('[data-venue-chooser-feedback]');
+  if (node) node.textContent = text;
+}
+
+function bindChooserEvents() {
+  if (eventsBound || typeof document === 'undefined' || isPrerender()) return;
+  eventsBound = true;
+
+  document.addEventListener('change', async (event) => {
+    const control = event.target?.dataset?.venueChooser;
+    if (!control) return;
+    if (!cachedRoutes.length) await loadVenueRoutes();
+    if (control === 'route') {
+      chooserState = { slug: event.target.value, stop: null };
+      paintChooser(true);
+    } else if (control === 'stop') {
+      chooserState = { ...chooserState, stop: event.target.value ? Number(event.target.value) : null };
+      paintChooser(false);
+    }
+  });
+
+  document.addEventListener('click', async (event) => {
+    const copyBtn = event.target.closest?.('[data-venue-app-copy]');
+    if (copyBtn) {
+      if (copyBtn.disabled) return;
+      const url = copyBtn.dataset.venueAppCopy || '';
+      if (!url.startsWith(`${PILOT_ORIGIN}/routes/`)) return;
+      const result = await copyLink(url);
+      if (result.ok) {
+        flashButtonCopied(copyBtn);
+        setChooserFeedback(I18n.t('err_copy_ok', 'Link copied.'));
+      } else {
+        setChooserFeedback(I18n.t('err_copy_fail', 'Could not copy the link.'));
+      }
+      return;
+    }
+
+    const shareBtn = event.target.closest?.('[data-venue-app-share]');
+    if (shareBtn) {
+      if (shareBtn.disabled) return;
+      const url = shareBtn.dataset.venueAppShare || '';
+      if (!url.startsWith(`${PILOT_ORIGIN}/routes/`)) return;
+      const title = shareBtn.dataset.venueAppTitle || 'Naarad';
+      const result = await shareLink({ title, url });
+      if (result.method === 'cancelled' || result.method === 'native') return;
+      if (result.ok) {
+        flashButtonCopied(shareBtn);
+        setChooserFeedback(I18n.t('err_copy_ok', 'Link copied.'));
+      } else {
+        setChooserFeedback(I18n.t('err_copy_fail', 'Could not copy the link.'));
+      }
+    }
+  });
+}
+
+bindChooserEvents();
 
 export function readChecklist() {
   const saved = loadPrefs(VENUE_CHECKLIST_KEY) || {};
@@ -192,6 +444,16 @@ export async function render(context) {
   const page = PAGES[context.view] || PAGES.about;
   const cLang = I18n.contentLangAttr();
   const eyebrow = page.eyebrowKey ? I18n.t(page.eyebrowKey, page.eyebrow) : page.eyebrow;
+  let chooserHtml = '';
+  if (page.chooser) {
+    const routes = await loadVenueRoutes();
+    const selection = isPrerender()
+      ? { slug: null, stop: null }
+      : { slug: context.route ?? chooserState.slug, stop: context.stop ?? chooserState.stop };
+    const model = entranceLinkModel(routes, selection);
+    if (!isPrerender()) chooserState = { slug: model.route?.slug || null, stop: model.stopOrder };
+    chooserHtml = renderEntranceChooser(routes, selection);
+  }
   return `<div class="info-page">
     <header class="info-hero dither-band${page.photo ? '' : ' is-plain'}" data-dither="sand">
       <div class="info-hero-copy">
@@ -214,6 +476,7 @@ export async function render(context) {
         ${section.points?.length ? `<ol class="info-list"${cLang}>${section.points.map((point) => `<li>${escapeHtml(point)}</li>`).join('')}</ol>` : ''}
       </section>`).join('')}
     </div>` : ''}
+    ${chooserHtml}
     ${page.checklist ? renderChecklist() : ''}
     ${page.roles?.length ? `<section class="info-roles" aria-labelledby="info-roles-title">
       <div class="info-roles-head">
@@ -239,7 +502,6 @@ export const stylesheet = '/app/info.css';
 
 export function meta({ view } = {}) {
   if (view === 'not-found') {
-    // No canonical: this is not a page, and it must never be indexed as one.
     return {
       title: 'Page not found · Naarad',
       description: 'There is no page at this address on Naarad.',
@@ -250,7 +512,7 @@ export function meta({ view } = {}) {
   if (view === 'venues') {
     return {
       title: 'Venues · Naarad',
-      description: 'Venue partner guide for museums, heritage sites and exhibitions on Naarad: partner portal sign-in, QR visitor instructions and on-site tips.',
+      description: 'Venue partner guide for museums, heritage sites and exhibitions on Naarad: public entrance-link chooser, QR signage instructions and on-site tips.',
       path: sectionPath('venues'),
       card: Seo.HOME_CARD,
       preload: { photo: PAGES.venues.photo, sizes: HERO_SIZES },
