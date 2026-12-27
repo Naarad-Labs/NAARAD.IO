@@ -21,6 +21,7 @@ const PATHS = {
   pause: '<rect x="6.6" y="4.8" width="3.8" height="14.4" rx="1.1"/><rect x="13.6" y="4.8" width="3.8" height="14.4" rx="1.1"/>',
   search: '<circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.8 15.8 4.4 4.4"/>',
   share: '<circle cx="17.6" cy="6" r="2.6"/><circle cx="6.4" cy="12" r="2.6"/><circle cx="17.6" cy="18" r="2.6"/><path d="m8.7 10.8 6.6-3.5"/><path d="m8.7 13.2 6.6 3.5"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   bookmark: '<path d="M6.4 4.4h11.2v15.4L12 15.6l-5.6 4.2Z"/>',
   arrow: '<path d="M4.5 12h15"/><path d="m13.6 6 5.9 6-5.9 6"/>',
   chevron: '<path d="m9 5.5 6.5 6.5L9 18.5"/>',

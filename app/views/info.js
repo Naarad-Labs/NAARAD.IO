@@ -30,6 +30,67 @@ const PAGES = {
       },
     ],
   },
+  venues: {
+    eyebrow: 'Venue partners',
+    title: 'Guides for museums, <br><span class="accent">sites and exhibitions.</span>',
+    lede: 'Connect visitors at your entrance straight to a published Naarad walking route, and sign in to the venue partner portal to view and export anonymous walk counts for your venue.',
+    photo: 'hampi-gopuram',
+    actions: [
+      { label: 'Open venue partner portal', href: 'https://app.naarad.io/venue/?account=on', primary: true },
+      { label: 'Browse public routes', view: 'routes' },
+    ],
+    sections: [
+      {
+        heading: 'Partner workflow',
+        body: 'Everything a venue team needs is ready in three practical steps, without forcing visitors to download a separate app.',
+        points: [
+          'Sign in at the venue partner portal to check and export anonymous walk counts for your venue.',
+          'Print a QR code pointing to your route page on naarad.io at the ticket counter, foyer or first gallery.',
+          'Let visitors open, read and listen as guests immediately; signing in is optional and separate from browsing.',
+        ],
+      },
+      {
+        heading: 'QR scan-to-tour instructions',
+        body: 'Link entrance signage directly to the public route address (such as /routes/hampi-heritage-trail/) or to a specific stop (?stop=2).',
+        points: [
+          'Visitors scan with their phone camera and open the walk in their mobile browser with no login gate.',
+          'Place QR signs where mobile signal is reliable so the route page and written stop stories load cleanly at the start.',
+          'Test the printed link on both iOS and Android cameras before putting signage on display.',
+        ],
+      },
+      {
+        heading: 'On-site and offline visitor guidance',
+        body: 'Share accurate expectations on signage so visitors know what works when reception drops indoors.',
+        points: [
+          'Once a visitor opens a route online, the page and cached stop text stay readable if signal drops, and device read-aloud works from that written text.',
+          'Interactive map tiles require a live data connection; downloadable offline map packs and recorded audio bundles are not part of this release.',
+          'Remind visitors to bring headphones for quiet galleries and keep the browser tab open as they walk.',
+        ],
+      },
+    ],
+    roles: [
+      {
+        eyebrow: 'Venue partners',
+        heading: 'Museums, sites and exhibitions',
+        copy: 'View and export anonymous walk counts for your own venue.',
+        primary: { label: 'Venue partner portal', href: 'https://app.naarad.io/venue/?account=on', primary: true },
+      },
+      {
+        eyebrow: 'Creators and narrators',
+        heading: 'Historians, guides and residents',
+        copy: 'Draft stop stories locally in the browser or sign in to Creator Studio to submit drafts for review.',
+        primary: { label: 'Creator Studio sign-in', href: 'https://app.naarad.io/creators/?accounts=on' },
+        secondary: { label: 'Open drafting space', view: 'creators' },
+      },
+      {
+        eyebrow: 'Visitors and guests',
+        heading: 'Walkers and museum guests',
+        copy: 'Browse published routes free with no account, or sign in on the visitor app to sync your journey.',
+        primary: { label: 'Explore free as guest', view: 'explore' },
+        secondary: { label: 'Visitor sign-in', href: 'https://app.naarad.io/journey/?accounts=on' },
+      },
+    ],
+  },
   // What 404.html shows for an address that has no page.
   'not-found': {
     eyebrow: 'Page not found',
@@ -41,6 +102,13 @@ const PAGES = {
   },
 };
 
+function actionLink(action, primaryDefault = false) {
+  const href = action.href || sectionPath(action.view);
+  const viewAttr = action.view ? ` data-view="${action.view}"` : '';
+  const isPrimary = action.primary ?? primaryDefault;
+  return `<a class="button${isPrimary ? ' button-primary' : ''}${action.small ? ' button-sm' : ''}" href="${escapeHtml(href)}"${viewAttr}>${escapeHtml(action.label)} ${icon('arrow')}</a>`;
+}
+
 export async function render(context) {
   const page = PAGES[context.view] || PAGES.about;
   return `<div class="info-page">
@@ -50,7 +118,7 @@ export async function render(context) {
         <h1 class="display">${page.title}</h1>
         <p class="lede">${escapeHtml(page.lede)}</p>
         <div class="info-actions">
-          ${page.actions.map((action, index) => `<a class="button${index ? '' : ' button-primary'}" href="${sectionPath(action.view)}" data-view="${action.view}">${escapeHtml(action.label)} ${icon('arrow')}</a>`).join('')}
+          ${page.actions.map((action, index) => actionLink(action, index === 0)).join('')}
         </div>
       </div>
       ${page.photo ? `<div class="info-hero-media">
@@ -61,8 +129,26 @@ export async function render(context) {
       ${page.sections.map((section) => `<section>
         <h2 class="eyebrow eyebrow-mark">${escapeHtml(section.heading)}</h2>
         <p>${escapeHtml(section.body)}</p>
+        ${section.points?.length ? `<ol class="info-list">${section.points.map((point) => `<li>${escapeHtml(point)}</li>`).join('')}</ol>` : ''}
       </section>`).join('')}
     </div>` : ''}
+    ${page.roles?.length ? `<section class="info-roles" aria-labelledby="info-roles-title">
+      <div class="info-roles-head">
+        <p class="eyebrow eyebrow-mark">Choose the right entry</p>
+        <h2 id="info-roles-title" class="section-title">Separate entry points by role.</h2>
+      </div>
+      <div class="info-role-grid">
+        ${page.roles.map((role) => `<article class="info-role-card">
+          <p class="eyebrow">${escapeHtml(role.eyebrow)}</p>
+          <h3>${escapeHtml(role.heading)}</h3>
+          <p>${escapeHtml(role.copy)}</p>
+          <div class="info-role-actions">
+            ${actionLink({ ...role.primary, small: true }, false)}
+            ${role.secondary ? `<a class="text-link" href="${escapeHtml(role.secondary.href || sectionPath(role.secondary.view))}"${role.secondary.view ? ` data-view="${role.secondary.view}"` : ''}>${escapeHtml(role.secondary.label)} ${icon('arrow')}</a>` : ''}
+          </div>
+        </article>`).join('')}
+      </div>
+    </section>` : ''}
   </div>`;
 }
 
@@ -76,6 +162,16 @@ export function meta({ view } = {}) {
       description: 'There is no page at this address on Naarad.',
       path: null,
       robots: 'noindex',
+    };
+  }
+  if (view === 'venues') {
+    return {
+      title: 'Venues · Naarad',
+      description: 'Venue partner guide for museums, heritage sites and exhibitions on Naarad: partner portal sign-in, QR visitor instructions and on-site tips.',
+      path: sectionPath('venues'),
+      card: Seo.HOME_CARD,
+      preload: { photo: PAGES.venues.photo, sizes: HERO_SIZES },
+      schema: [Seo.breadcrumbs([['Venues', sectionPath('venues')]]), Seo.organization()],
     };
   }
   return {

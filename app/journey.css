@@ -1,6 +1,7 @@
 /* My Journey: a travel journal spread on desktop, a vertical feed on a phone. */
 
 .journey { display: block; padding-bottom: 60px; }
+.journey > .empty-state, .journey > .account-panel { width: min(100% - 48px, var(--wrap)); margin: 18px auto 0; }
 
 /* ── Hero ──────────────────────────────────────────────────────── */
 .journey-hero { display: grid; grid-template-columns: minmax(340px, 44%) 1fr; align-items: center; min-height: min(62vh, 560px); }
@@ -142,7 +143,7 @@
   .journey-hero-media .photo.torn-left { -webkit-mask-image: none; mask-image: none; }
 }
 @media (max-width: 639px) {
-  .journey-tabs, .journey-panel { width: calc(100% - 28px); }
+  .journey > .empty-state, .journey > .account-panel, .journey-tabs, .journey-panel { width: calc(100% - 28px); }
   .journey-tabs button { min-height: 44px; }
   .journey-card-actions .icon-button, .journal-note .icon-button { width: 44px; height: 44px; }
   .journey-grid { grid-template-columns: 1fr; }

@@ -19,7 +19,7 @@
 export const ORIGIN = 'https://naarad.io';
 
 /** Sections with one page each, under /<name>/. */
-export const SECTIONS = ['explore', 'routes', 'stories', 'creators', 'journey', 'about'];
+export const SECTIONS = ['explore', 'routes', 'stories', 'creators', 'venues', 'journey', 'about'];
 
 const segment = (slug) => encodeURIComponent(String(slug));
 
@@ -27,15 +27,19 @@ export const sectionPath = (name) => (name === 'home' ? '/' : `/${segment(name)}
 
 /** The catalogue, with its search filled in when there is a query. */
 export function cataloguePath(query = '', base = '/routes/', extra = {}) {
-  const params = new URLSearchParams(query ? { q: query } : {});
-  for (const [key, value] of Object.entries(extra || {})) params.set(key, value);
+  const clean = String(query || '').trim();
+  const params = new URLSearchParams(clean ? { q: clean } : {});
+  for (const [key, value] of Object.entries(extra || {})) {
+    if (value != null && String(value).trim() !== '') params.set(key, String(value).trim());
+  }
   const text = params.toString();
   return text ? `${base}?${text}` : base;
 }
 
-/** A route page. The first stop is the page itself, so it carries no query. */
 export function routePath(slug, stop = null) {
-  return `/routes/${segment(slug)}/${stop ? `?stop=${Number(stop)}` : ''}`;
+  const num = Number(stop);
+  const valid = Number.isInteger(num) && num > 0 ? num : null;
+  return `/routes/${segment(slug)}/${valid ? `?stop=${valid}` : ''}`;
 }
 
 export const storyPath = (slug) => `/stories/${segment(slug)}/`;

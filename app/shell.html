@@ -24,7 +24,7 @@
       var path = location.pathname, to = null;
       var old = path.match(/^\/(route|story)\/([^/]+)\/?$/);
       if (old) to = (old[1] === 'route' ? '/routes/' : '/stories/') + old[2] + '/';
-      else if (/^\/(explore|routes|stories|creators|journey|about)$/.test(path)) to = path + '/';
+      else if (/^\/(explore|routes|stories|creators|venues|journey|about)$/.test(path)) to = path + '/';
       else if (/^\/(routes|stories)\/[^/.]+$/.test(path)) to = path + '/';
       if (to) location.replace(to + location.search + location.hash);
     })();
@@ -68,6 +68,7 @@
         <a id="nav-routes" href="/routes/" data-view="routes">Routes</a>
         <a id="nav-stories" href="/stories/" data-view="stories">Stories</a>
         <a id="nav-creators" href="/creators/" data-view="creators">Creators</a>
+        <a id="nav-venues" href="/venues/" data-view="venues">Venues</a>
         <a id="nav-journey" href="/journey/" data-view="journey">My Journey</a>
         <a id="nav-about" href="/about/" data-view="about">About</a>
       </nav>
@@ -97,6 +98,7 @@
         <a href="/routes/" data-view="routes">Routes</a>
         <a href="/stories/" data-view="stories">Stories</a>
         <a href="/creators/" data-view="creators">Creators</a>
+        <a href="/venues/" data-view="venues">Venues</a>
         <a href="/journey/" data-view="journey">My Journey</a>
         <a href="/about/" data-view="about">About</a>
       </nav>

@@ -90,9 +90,11 @@ function hero(featured) {
       <p class="eyebrow">A living heritage, a shared human story</p>
       <h1 id="home-title" class="display">Walk a place. <br><span class="accent">Hear its story.</span></h1>
       <p class="lede">Heritage walks across India, told at the places where the stories happened: real routes, local history, and stories your phone can read aloud as you walk.</p>
-      <a class="button button-primary home-hero-cta" href="${sectionPath('explore')}" data-view="explore">Start Exploring ${icon('arrow')}</a>
-      <a class="button button-ghost" href="https://app.naarad.io/explore/">Open visitor app ${icon('arrow')}</a>
-      <a class="button button-ghost" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a>
+      <div class="home-hero-actions">
+        <a class="button button-primary home-hero-cta" href="${sectionPath('explore')}" data-view="explore">Start Exploring ${icon('arrow')}</a>
+        <a class="button" href="https://app.naarad.io/explore/">Open visitor app ${icon('arrow')}</a>
+        <a class="button" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a>
+      </div>
       <ul class="quick-links">
         ${QUICK_LINKS.map((link) => `<li><a href="${sectionPath(link.view)}" data-view="${link.view}">
           ${icon(link.icon, { className: 'ico-orange' })}
@@ -141,8 +143,10 @@ function voicesSection() {
       <p class="eyebrow eyebrow-mark">Voices of Naarad</p>
       <h2 id="voices-title" class="section-title">Real people. <br>Richer stories.</h2>
       <p>Naarad is built to carry the voices of the people who know a place best: historians, guides, artists and residents, telling it in their own language.</p>
-      <a class="button button-ghost" href="${sectionPath('creators')}" data-view="creators">Meet Our Creators ${icon('arrow')}</a>
-      <a class="button button-ghost" href="https://app.naarad.io/creators/?accounts=on">Open creator studio ${icon('arrow')}</a>
+      <div class="voices-actions">
+        <a class="button button-ghost" href="${sectionPath('creators')}" data-view="creators">Meet Our Creators ${icon('arrow')}</a>
+        <a class="button button-ghost" href="https://app.naarad.io/creators/?accounts=on">Open creator studio ${icon('arrow')}</a>
+      </div>
     </div>
     <div class="voices-panel">
       <div class="voices-open">
@@ -155,7 +159,10 @@ function voicesSection() {
         <p class="eyebrow">Venue partners</p>
         <h3>Museums and exhibitions.</h3>
         <p class="voices-note">View and export anonymous walk counts for your own venue.</p>
-        <a class="text-link" href="https://app.naarad.io/venue/">Open venue partner portal ${icon('arrow')}</a>
+        <div class="voices-links">
+          <a class="text-link" href="https://app.naarad.io/venue/">Open venue partner portal ${icon('arrow')}</a>
+          <a class="text-link" href="${sectionPath('venues')}" data-view="venues">Venue partner guide ${icon('arrow')}</a>
+        </div>
       </div>
       <ul class="voices-roles">
         <li>${icon('mic')}<span><b>Historians &amp; guides</b><small>Context that holds up</small></span></li>

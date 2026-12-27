@@ -24,6 +24,7 @@
 .studio-nav-note { margin-top: auto; font-size: 20px; line-height: 1.3; color: var(--ink-muted); }
 
 .studio-main { min-width: 0; padding-bottom: 50px; }
+.studio-main > .empty-state, .studio-main > .account-panel { margin: 20px clamp(20px, 2.4vw, 42px) 0; }
 
 /* ── Hero ──────────────────────────────────────────────────────── */
 .studio-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 44%); align-items: center; min-height: 300px; }
@@ -49,7 +50,7 @@
   background: var(--orange); color: var(--white); font-size: var(--text-xs); letter-spacing: 0;
 }
 
-.studio-picker, .studio-builder, .studio-drafts {
+.studio-picker, .studio-builder, .studio-drafts, .studio-media-library {
   padding: 20px; background: var(--paper-bright); border: 1px solid var(--line); border-radius: var(--radius);
 }
 .studio-drafts { margin: 22px clamp(20px, 2.4vw, 42px) 0; }
@@ -145,18 +146,20 @@
   .studio-nav button { white-space: nowrap; }
 }
 @media (max-width: 639px) {
+  .studio-main > .empty-state, .studio-main > .account-panel { margin: 14px 14px 0; }
   .studio-picker-body { grid-template-columns: minmax(0, 1fr); }
   .studio-nav button { min-height: 44px; }
   .studio-stop-list button { min-height: 44px; }
   .studio-table .icon-button { width: 44px; height: 44px; }
-  .studio-grid, .studio-drafts { padding-inline: 14px; margin-inline: 14px; }
-  .studio-grid { padding-inline: 0; margin-inline: 14px; }
+  .studio-drafts { padding-inline: 14px; margin-inline: 14px; }
+  .studio-grid { padding: 16px 14px 0; margin-inline: 0; }
   .studio-steps li { min-width: 76px; }
-  .studio-actions .button { flex: 1; }
+  .studio-review > div { flex-wrap: wrap; gap: 4px 12px; }
+  .studio-actions .button { flex: 1 1 130px; }
   .studio-actions .button:last-child { margin-left: 0; }
   .studio-table thead { display: none; }
   .studio-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .studio-table td { padding: 0; border: 0; }
+  .studio-table td { padding: 0; border: 0; overflow-wrap: anywhere; }
   .studio-table td:first-child { display: none; }
   .studio-table td:nth-child(2) { font-weight: 600; font-size: 15px; }
   .studio-table td:last-child { grid-row: 1 / span 2; align-self: center; }

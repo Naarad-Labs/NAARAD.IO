@@ -8,12 +8,11 @@ import * as Data from '../data.js';
 import { routeCard } from './home.js';
 import { themeTiles } from './explore.js';
 import { strip as collectionStrip } from './collection.js';
-import { cataloguePath } from '../urls.js';
+import { cataloguePath, sectionPath } from '../urls.js';
 import * as Seo from '../seo.js';
 
 export const stylesheet = '/app/explore.css';
 
-/** Routes with stories first, then the rest, three of them: somewhere to begin. */
 const featured = (routes) => [...routes].sort((a, b) => Number(b.hasStops) - Number(a.hasStops)).slice(0, 3);
 
 export async function render() {
@@ -27,10 +26,18 @@ export async function render() {
         <h1 class="display">Find your <br>next walk.</h1>
         <p class="lede">Start from a theme, a collection or the map. ${routes.length} routes across India, and the ones with stories are marked.</p>
       </div>
-      <p class="discover-actions">
-        <a class="button button-primary" href="/routes/" data-view="routes">Browse all routes ${icon('arrow')}</a>
-        <a class="button" href="/routes/#atlas" data-view="routes">${icon('map')} See the map</a>
-      </p>
+      <div class="discover-entry">
+        <form class="catalogue-search discover-search" role="search" aria-label="Search routes" action="/routes/">
+          <label class="sr-only" for="discover-query">Search places, routes and themes</label>
+          ${icon('search')}
+          <input id="discover-query" type="search" name="q" placeholder="Search a place, route or theme" autocomplete="off">
+          <button type="submit" class="button button-primary button-sm">Search</button>
+        </form>
+        <p class="discover-actions">
+          <a class="button button-primary" href="/routes/" data-view="routes">Browse all routes ${icon('arrow')}</a>
+          <a class="button" href="/routes/#atlas" data-view="routes">${icon('map')} See the map</a>
+        </p>
+      </div>
     </header>
 
     ${tiles.length ? `<section class="explore-tiles" aria-label="Start from a theme">
@@ -46,6 +53,39 @@ export async function render() {
       <div class="section-head"><div><p class="eyebrow eyebrow-mark">Begin here</p><h2 class="section-title" id="featured-title">Routes with a story.</h2></div>
       </div>
       <div class="route-card-grid is-three">${featured(routes).map((route) => routeCard(route)).join('')}</div>
+    </section>
+
+    <section class="discover-portals" aria-labelledby="discover-portals-title">
+      <div class="section-head"><div><p class="eyebrow eyebrow-mark">Optional sign-in</p><h2 class="section-title" id="discover-portals-title">Browse free, or sign in for your role.</h2></div></div>
+      <div class="portal-card-grid">
+        <article class="portal-card">
+          <p class="eyebrow">Visitors</p>
+          <h3>Sync your journey</h3>
+          <p>Explore any published route free as a guest, or sign in on the visitor app to sync saved walks and notes.</p>
+          <div class="portal-card-actions">
+            <a class="button button-sm" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a>
+            <a class="text-link" href="https://app.naarad.io/explore/">Open visitor app ${icon('arrow')}</a>
+          </div>
+        </article>
+        <article class="portal-card">
+          <p class="eyebrow">Creators</p>
+          <h3>Draft and submit stories</h3>
+          <p>Try the local drafting workspace in this browser, or sign in to Creator Studio to submit stories for review.</p>
+          <div class="portal-card-actions">
+            <a class="button button-sm" href="https://app.naarad.io/creators/?accounts=on">Creator Studio sign-in ${icon('arrow')}</a>
+            <a class="text-link" href="${sectionPath('creators')}" data-view="creators">Open drafting space ${icon('arrow')}</a>
+          </div>
+        </article>
+        <article class="portal-card">
+          <p class="eyebrow">Venue partners</p>
+          <h3>Museums and exhibitions</h3>
+          <p>Read the QR visitor setup guide or sign in to view and export anonymous walk counts for your venue.</p>
+          <div class="portal-card-actions">
+            <a class="button button-sm" href="https://app.naarad.io/venue/?account=on">Venue partner portal ${icon('arrow')}</a>
+            <a class="text-link" href="${sectionPath('venues')}" data-view="venues">Venue partner guide ${icon('arrow')}</a>
+          </div>
+        </article>
+      </div>
     </section>
   </div>`;
 }

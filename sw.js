@@ -21,7 +21,7 @@
  * a page that was already controlled reload once when the worker changes.
  */
 
-const VERSION = 'v63';
+const VERSION = 'v64';
 const SHELL = `naarad-shell-${VERSION}`;
 const PAGES = `naarad-pages-${VERSION}`;
 const CONTENT = `naarad-content-${VERSION}`;
@@ -63,6 +63,7 @@ const SHELL_ASSETS = [
   '/app/route-draw.js',
   '/app/studio-store.js',
   '/app/urls.js',
+  '/app/share.js',
   '/app/seo.js',
   '/app/views/home.js',
   '/app/walking.js',

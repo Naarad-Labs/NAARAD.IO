@@ -152,16 +152,17 @@ function walkedButton(route) {
   return `<button type="button" class="button button-sm stop-rail-all stop-rail-walked" data-action="walked" aria-pressed="${walked}">${icon('footprints')} <span>${walked ? 'Marked as walked · undo' : 'Mark as walked'}</span></button>`;
 }
 
-function tabBar(route) {
+function tabBar(route, selected = 0) {
   const saved = Journey.isSaved(route.slug);
-  // A route with no stops has no list of them to jump to.
   const tabs = TABS.filter((tab) => tab.id !== 'stops' || route.stops.length);
+  const shareHref = routePath(route.slug, selected && selected !== route.stops[0]?.order ? selected : null);
   return `<div class="route-bar">
     <nav class="route-tabs" aria-label="Route sections">
       ${tabs.map((tab, index) => `<a href="#section-${tab.id}" data-tab="${tab.id}"${index === 0 ? ' aria-current="location"' : ''}>${icon(tab.icon)}<span>${tab.label}</span></a>`).join('')}
     </nav>
     <div class="route-bar-actions">
-      <button type="button" class="button button-sm" data-action="share">${icon('share')} Share</button>
+      <button type="button" class="button button-sm route-share-btn" data-action="share" data-share-url="${escapeHtml(shareHref)}" aria-label="Share route">${icon('share')} <span>Share</span></button>
+      <button type="button" class="button button-sm route-copy-link" data-action="copy-link" data-share-url="${escapeHtml(shareHref)}" aria-label="Copy route link">${icon('link')} <span>Copy link</span></button>
       <button type="button" class="button button-sm${saved ? ' is-saved' : ''}" data-action="save" aria-pressed="${saved}">${icon('bookmark')} <span>${saved ? 'Saved' : 'Save'}</span></button>
       ${route.stops.length ? `<button type="button" class="button button-primary button-sm" data-action="start" aria-label="Listen from stop 1">${icon('headphones')} Listen</button>` : ''}
     </div>
@@ -319,8 +320,7 @@ function glance(route) {
     .map(([name, value, label]) => `<div class="metric${value === Data.NOT_MEASURED ? ' is-muted' : ''}">${icon(name)}<span class="metric-text"><b>${escapeHtml(value)}</b><span>${label}</span></span></div>`).join('')}
       </div>
       ${route.surface ? `<p class="data-note">${escapeHtml(route.surface)}.</p>` : ''}
-      ${route.geometry?.coordinates?.length ? `<p class="glance-actions"><button type="button" class="button button-sm" data-action="gpx">${icon('download')} Download GPX file</button>
-        <button type="button" class="text-link" data-action="print">Print this route</button></p>` : ''}
+      <p class="glance-actions">${route.geometry?.coordinates?.length ? `<button type="button" class="button button-sm" data-action="gpx">${icon('download')} Download GPX file</button>` : ''}<button type="button" class="button button-sm" data-action="copy-link" data-share-url="${escapeHtml(routePath(route.slug))}">${icon('link')} <span>Copy route link</span></button><button type="button" class="text-link" data-action="print">Print this route</button></p>
     </div>
     <div class="glance-elevation">
       <div class="glance-elevation-head">
@@ -400,6 +400,30 @@ async function relatedSection(route) {
   </section>`;
 }
 
+function routePortals() {
+  return `<section class="route-portals" aria-labelledby="route-portals-title">
+    <h2 id="route-portals-title" class="eyebrow eyebrow-mark">Optional sign-in</h2>
+    <div class="route-portal-grid">
+      <article class="route-portal-card">
+        <h3>Keep walking as a guest, or sync your journey</h3>
+        <p>Routes stay free to read and save on this device. Sign in on the visitor app if you want to sync across devices.</p>
+        <div class="route-portal-actions">
+          <a class="button button-sm" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a>
+          <a class="text-link" href="${sectionPath('journey')}" data-view="journey">Open My Journey ${icon('arrow')}</a>
+        </div>
+      </article>
+      <article class="route-portal-card">
+        <h3>Contribute a local story</h3>
+        <p>Draft a stop story in this browser or sign in to Creator Studio to submit drafts for review.</p>
+        <div class="route-portal-actions">
+          <a class="button button-sm" href="https://app.naarad.io/creators/?accounts=on">Creator Studio sign-in ${icon('arrow')}</a>
+          <a class="text-link" href="${sectionPath('creators')}" data-view="creators">Open drafting space ${icon('arrow')}</a>
+        </div>
+      </article>
+    </div>
+  </section>`;
+}
+
 export async function render(context) {
   const route = context.route;
   const selected = context.stop || route.stops[0]?.order || 0;
@@ -410,7 +434,7 @@ export async function render(context) {
     ${hero(route)}
     ${factRow(route)}
     ${routeScrubber(route, selected)}
-    ${tabBar(route)}
+    ${tabBar(route, selected)}
     <div class="route-workspace">
       ${mapPanel(route)}
       ${route.stops.length ? '<p class="sr-only" role="status" data-stop-status></p>' : ''}
@@ -421,6 +445,7 @@ export async function render(context) {
     ${overview(route)}
     ${photoStrip(route)}
     ${collected}
+    ${routePortals()}
     ${related}
   </article>`;
 }

@@ -46,7 +46,10 @@
 
 .catalogue-results .section-head { margin-bottom: 22px; grid-template-columns: 1fr; }
 .catalogue-results .route-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.catalogue-empty { padding: 40px 20px; text-align: center; color: var(--ink-muted); font-size: 15px; }
+.catalogue-empty { grid-column: 1 / -1; }
+.catalogue-empty-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 12px; }
+.catalogue-empty-actions .button { margin-top: 0; }
+.catalogue-filters [data-filters-reset][hidden] { display: none; }
 
 @media (max-width: 1240px) {
   .catalogue-results .route-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -63,7 +66,8 @@
   .catalogue-filters fieldset { min-width: max-content; }
 }
 @media (max-width: 639px) {
-  .catalogue, .collection-page, .collection-index, .discover { width: calc(100% - 28px); }
+  .catalogue { width: 100%; }
+  .catalogue > :not(.atlas), .collection-page, .collection-index, .discover { width: calc(100% - 28px); }
   .filter-chips button { min-height: 44px; }
   .catalogue-filters select { min-height: 44px; }
   .catalogue-filters .filter-check { min-height: 44px; }
@@ -118,8 +122,33 @@
 .collection-page .route-card-grid, .collection-index .collection-grid { margin-bottom: 40px; }
 .route-collections { margin-top: 24px; }
 
+.discover-entry { display: grid; gap: 12px; align-self: end; }
+.discover-search { padding-right: 6px; }
+.discover-search .button { flex: none; min-height: 40px; padding: 0 16px; }
 .discover-actions { display: flex; flex-wrap: wrap; gap: 10px; align-self: end; margin: 0; }
 .discover-featured { margin: 30px 0 10px; }
+.discover-portals { margin: 42px 0 10px; padding-top: 32px; border-top: 1px solid var(--line); }
+.portal-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.portal-card { display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--paper-bright); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.portal-card h3 { font-size: 20px; line-height: 1.2; }
+.portal-card > p:not(.eyebrow) { font-size: var(--text-sm); line-height: 1.55; color: var(--ink-soft); }
+.portal-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: auto; padding-top: 8px; }
+
+.collection-controls { display: grid; gap: 14px; margin: 24px 0 22px; }
+.collection-controls .catalogue-search { max-width: 520px; }
+.collection-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.collection-status-row [data-collection-reset][hidden] { display: none; }
+
+@media (max-width: 1023px) {
+  .portal-card-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 639px) {
+  .discover-actions .button { flex: 1 1 180px; }
+  .portal-card-actions .button { width: 100%; }
+  .collection-controls .catalogue-search { max-width: none; }
+  .atlas-head { gap: 6px; top: 8px; left: 8px; right: 8px; }
+  .atlas-head > * { padding: 6px 11px; font-size: var(--text-xs); }
+}
 
 /* The atlas (app/atlas.js): the map is the page's background; the route cards ride along its foot and take 15% of it. */
 .atlas { order: -1; position: relative; height: calc(100svh - var(--header-h)); min-height: 420px; margin: 0; }

@@ -31,6 +31,7 @@ import * as Lightbox from './lightbox.js';
 import { downloadGpx } from './gpx.js';
 import './elevation-cursor.js';
 import * as Urls from './urls.js';
+import { publicShareUrl, shareLink, copyLink } from './share.js';
 import { SITE_NAME, CARD_WIDTH, CARD_HEIGHT, cardPath } from './seo.js';
 import * as MediaLibrary from './views/media-library.js';
 import * as Moderation from './views/moderation.js';
@@ -89,13 +90,24 @@ async function syncCatalogue() {
   explore.setFilters({
     query: input?.value || '',
     region: $('[data-filter-region]')?.value || 'all',
+    collection: $('[data-filter="collection"]')?.value || 'all',
     withStories: Boolean($('[data-filter-stories]')?.checked),
   });
   explore.onChange(() => {
-    if (state.page?.name !== 'routes') return;   // a late redraw must not rewrite another page's address
+    if (state.page?.name !== 'routes') return;
     if (state.page?.address) replaceAddress(state.page.address({ query: explore.currentQuery().trim() }));
   });
   if (input?.value && state.page?.address) replaceAddress(state.page.address({ query: input.value.trim() }));
+}
+
+async function syncCollections() {
+  const collection = await moduleFor('collection');
+  const input = $('#collection-query');
+  if (input?.value && input.value !== collection.currentQuery()) collection.setCollectionQuery(input.value);
+  collection.onChange(() => {
+    if (state.page?.name !== 'collections') return;
+    if (state.page?.address) replaceAddress(state.page.address({ query: collection.currentQuery().trim() }));
+  });
 }
 
 /* Every page the site has. A page answers one fixed `path`, or a `prefix`
@@ -159,7 +171,9 @@ const PAGES = [
   },
   {
     name: 'collections', path: '/collections/', view: 'collection', nav: 'routes',
-    context: () => ({ indexOnly: true }),
+    context: (url) => ({ indexOnly: true, query: url.searchParams.get('q') || '', params: url.searchParams }),
+    address: ({ query }) => Urls.cataloguePath(query, '/collections/', modules.collection?.filterParams?.()),
+    after: () => syncCollections(),
   },
   {
     name: 'collection', prefix: '/collections/', view: 'collection', nav: 'routes', body: 'collection',
@@ -172,9 +186,14 @@ const PAGES = [
     },
   },
   { name: 'creators', path: '/creators/', view: 'studio', nav: 'creators',
+    context: (url) => ({ studioNav: url.searchParams.get('profile') === '1' ? 'profile' : 'create' }),
     address: (context) => context.studioNav === 'profile' ? `${Urls.sectionPath('creators')}?profile=1` : Urls.sectionPath('creators') },
   { name: 'creators-media', path: '/creators/media/', view: 'media-library', nav: 'creators' },
   { name: 'creators-moderation', path: '/creators/moderation/', view: 'moderation', nav: 'creators' },
+  {
+    name: 'venues', path: '/venues/', view: 'info', nav: 'venues',
+    context: () => ({ view: 'venues' }),
+  },
   { name: 'journey', path: '/journey/', view: 'journey', nav: 'journey' },
   {
     name: 'about', path: '/about/', view: 'info', nav: 'about',
@@ -394,7 +413,7 @@ function drawn(markup) {
  */
 async function prepare(view, context = {}) {
   await loadStylesheet(view.stylesheet || view.meta?.stylesheet);
-  const markup = context.indexOnly ? await view.renderIndex() : await view.render(context);
+  const markup = context.indexOnly ? await view.renderIndex(context) : await view.render(context);
   const describe = context.indexOnly ? view.indexMeta : view.meta;
   const meta = await (typeof describe === 'function' ? describe(context) : describe);
   return { markup, meta };
@@ -692,10 +711,11 @@ async function selectStop(order) {
     item.setAttribute('aria-current', String(active));
   });
   map?.selectStop?.(stop.order);
-  // One short line for screen readers; the whole story is not re-read. This region stays in the page when the panel is replaced.
   const status = $('[data-stop-status]');
   if (status) status.textContent = `Stop ${stop.order} of ${state.route.stops.length}: ${stop.name}`;
-  replaceAddress(state.page.address({ route: state.route, stop: stop.order }));
+  const nextAddress = state.page.address({ route: state.route, stop: stop.order });
+  $$('.route-bar-actions [data-share-url]').forEach((node) => { node.dataset.shareUrl = nextAddress; });
+  replaceAddress(nextAddress);
 }
 
 /* ── Listening ──────────────────────────────────────────────────── */
@@ -806,13 +826,35 @@ function watchStoryScroll() {
 
 /* ── Sharing and journey actions ────────────────────────────────── */
 
-async function share(title) {
-  const url = location.href;
-  if (navigator.share) {
-    try { await navigator.share({ title, url }); return; } catch { /* cancelled */ }
-  }
-  try { await navigator.clipboard.writeText(url); notify('Link copied.'); }
-  catch { notify('Could not copy the link.'); }
+function shareUrlFor(trigger) {
+  const raw = trigger?.dataset?.shareUrl
+    || (state.route ? Urls.routePath(state.route.slug, state.stop !== state.route.stops[0]?.order ? state.stop : null) : `${location.pathname}${location.search}`);
+  return publicShareUrl(raw, location.origin);
+}
+
+function flashCopied(button) {
+  const label = button?.querySelector('span');
+  if (!label) return;
+  const prev = button.dataset.copyLabel || label.textContent;
+  button.dataset.copyLabel = prev;
+  label.textContent = 'Copied';
+  clearTimeout(button._copyTimer);
+  button._copyTimer = setTimeout(() => { label.textContent = prev; }, 2200);
+}
+
+async function share(title, trigger) {
+  const url = shareUrlFor(trigger);
+  const result = await shareLink({ title, url });
+  if (result.method === 'cancelled' || result.method === 'native') return;
+  if (result.ok) { flashCopied(trigger); notify('Link copied.'); }
+  else notify('Could not copy the link.');
+}
+
+async function copy(trigger) {
+  const url = shareUrlFor(trigger);
+  const result = await copyLink(url);
+  if (result.ok) { flashCopied(trigger); notify('Link copied.'); }
+  else notify('Could not copy the link.');
 }
 
 function toggleSave(button) {
@@ -905,8 +947,9 @@ async function refreshStudio() {
   const current = generation;
   const mark = focusMark();
   const isJourney = state.page?.name === 'journey';
-  const view = isJourney ? await moduleFor('journey') : await moduleFor('studio');
-  const markup = await view.render(isJourney ? {} : { studioNav: state.studioNav || 'create' });
+  const isMedia = state.page?.name === 'creators-media';
+  const view = isJourney ? await moduleFor('journey') : isMedia ? await moduleFor('media-library') : await moduleFor('studio');
+  const markup = await view.render(isJourney || isMedia ? {} : { studioNav: state.studioNav || 'create' });
   if (current !== generation) return;
   shell.innerHTML = markup;
   // The keyboard stays on the same control; when a step replaces it (Next on the last step), on the step's heading.
@@ -996,7 +1039,8 @@ document.addEventListener('click', async (event) => {
   if (action === 'listen-story') { await listenStory(); return; }
   if (action === 'gpx') { if (!downloadGpx(state.route)) notify('This route has no line to export yet.'); return; }
   if (action === 'print') { window.print(); return; }
-  if (action === 'share') { await share(state.route?.name || state.story?.title || 'Naarad'); return; }
+  if (action === 'share') { await share(state.route?.name || state.story?.title || 'Naarad', event.target.closest('[data-action="share"]')); return; }
+  if (action === 'copy-link') { await copy(event.target.closest('[data-action="copy-link"]')); return; }
   if (action === 'save') { toggleSave(event.target.closest('[data-action="save"]')); return; }
   if (action === 'offline') { await toggleOffline(event.target.closest('[data-action="offline"]')); return; }
   if (action === 'start' && state.route) {
@@ -1103,6 +1147,21 @@ document.addEventListener('click', async (event) => {
     return;
   }
 
+  const colCategory = event.target.closest('[data-collection-category]');
+  if (colCategory) {
+    const collection = await moduleFor('collection');
+    collection.setCollectionCategory(colCategory.dataset.collectionCategory);
+    return;
+  }
+
+  const colReset = event.target.closest('[data-collection-reset]');
+  if (colReset) {
+    const collection = await moduleFor('collection');
+    collection.resetCollectionFilters();
+    $('#collection-query')?.focus();
+    return;
+  }
+
   const photoButton = event.target.closest('[data-photo-open]');
   if (photoButton) { Lightbox.open(photoButton); return; }
 
@@ -1128,12 +1187,13 @@ document.addEventListener('click', async (event) => {
   const navButton = event.target.closest('[data-studio-nav]');
   if (navButton) {
     const navId = navButton.dataset.studioNav;
-    if (navId === 'media') {
+    if (navId === 'create') {
+      await navigate(new URL(Urls.sectionPath('creators'), location.origin));
+    } else if (navId === 'media') {
       await navigate(new URL(Urls.sectionPath('creators') + 'media/', location.origin));
     } else if (navId === 'profile') {
       await navigate(new URL(Urls.sectionPath('creators') + '?profile=1', location.origin));
-    } else if (navId !== 'create') {
-      // Other nav items (stories, routes, settings) are disabled for now
+    } else {
       notify(`${navButton.textContent.trim()}: Coming later`);
     }
     return;
@@ -1162,10 +1222,14 @@ document.addEventListener('input', async (event) => {
   }
   if (target.id === 'catalogue-query') {
     const explore = await moduleFor('explore');
-    // The grid redraws once typing pauses, so a screen reader is not read the whole list for every letter.
     clearTimeout(filterTimer);
     filterTimer = setTimeout(() => explore.setQuery(target.value), 150);
-    // The search is part of the address, so a filtered catalogue can be shared.
+    if (state.page?.address) replaceAddress(state.page.address({ query: target.value.trim() }));
+  }
+  if (target.id === 'collection-query') {
+    const collection = await moduleFor('collection');
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => collection.setCollectionQuery(target.value), 150);
     if (state.page?.address) replaceAddress(state.page.address({ query: target.value.trim() }));
   }
   if (target.dataset.filterRegion !== undefined) {
@@ -1205,13 +1269,30 @@ document.addEventListener('change', async (event) => {
 });
 
 document.addEventListener('submit', async (event) => {
-  if (event.target.matches('.header-search')) {
-    // Without script the form sends ?q= to /routes/; with it, the same address.
+  if (event.target.matches('.header-search, .discover-search')) {
     event.preventDefault();
     await started;
-    const value = ($('#route-search')?.value || '').trim();
+    const value = (event.target.querySelector('input[name="q"]')?.value || '').trim();
     await navigate(new URL(Urls.cataloguePath(value), location.origin));
     $('#catalogue-query')?.focus();
+    return;
+  }
+  if (event.target.matches('[data-catalogue-search]')) {
+    event.preventDefault();
+    await started;
+    clearTimeout(filterTimer);
+    const explore = await moduleFor('explore');
+    const value = $('#catalogue-query')?.value || '';
+    explore.setQuery(value);
+    explore.rememberSearch(value);
+    return;
+  }
+  if (event.target.matches('[data-collection-search]')) {
+    event.preventDefault();
+    await started;
+    clearTimeout(filterTimer);
+    const collection = await moduleFor('collection');
+    collection.setCollectionQuery($('#collection-query')?.value || '');
     return;
   }
   if (event.target.matches('[data-account-form]')) {

@@ -236,7 +236,7 @@ export async function renderBody({ breadcrumb = 'My Journey' } = {}) {
 }
 
 function portalEntry() {
-  return `<div class="empty-state">${icon('compass')}<div><strong>Visitor sign-in</strong><p>Sign in on the Naarad app to sync your walks and notes across devices. Everything on this page stays on this device.</p><a class="button button-ghost button-sm" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a></div></div>`;
+  return `<div class="empty-state">${icon('compass')}<div><strong>Visitor sign-in</strong><p>Sign in on the Naarad app to sync your walks and notes across devices. Everything on this page stays on this device.</p><a class="button button-sm" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a></div></div>`;
 }
 
 export async function render() {

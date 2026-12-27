@@ -96,16 +96,105 @@ export async function strip(limit = 5) {
   } catch { return ''; }
 }
 
+let indexItems = [];
+let indexQuery = '';
+let indexCategory = 'all';
+let indexNotify = null;
+
+function indexCategories() {
+  return [...new Set(indexItems.map(({ collection }) => collection.category).filter(Boolean))];
+}
+
+function matchesCollection({ collection, routes }) {
+  if (indexCategory !== 'all' && collection.category !== indexCategory) return false;
+  const terms = indexQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return true;
+  const haystack = [
+    collection.title,
+    collection.standfirst,
+    collection.category,
+    collection.curator,
+    ...(collection.intro || []),
+    ...routes.flatMap((route) => [route.name, route.location, route.region, ...(route.themes || [])]),
+  ].filter(Boolean).join(' ').toLocaleLowerCase();
+  return terms.every((term) => haystack.includes(term));
+}
+
+export function filteredCollections() {
+  return indexItems.filter(matchesCollection);
+}
+
+export function filterParams() {
+  return indexCategory !== 'all' ? { category: indexCategory } : {};
+}
+
+export const currentQuery = () => indexQuery;
+export function onChange(fn) { indexNotify = fn; }
+
+function renderCards(items) {
+  if (!items.length) {
+    return `<div class="empty-state catalogue-empty">${icon('search')}<div><strong>No matching collections</strong><p>No collections match your search or category filter. Reset filters to see every collection.</p><div class="catalogue-empty-actions"><button type="button" class="button button-sm" data-collection-reset>Reset filters</button><a class="text-link" href="/routes/" data-view="routes">Browse all routes ${icon('arrow')}</a></div></div></div>`;
+  }
+  return items.map(({ collection, routes }) => card(collection, routes)).join('');
+}
+
+export function applyCollectionFilters() {
+  if (!indexItems.length) return;
+  const shown = filteredCollections();
+  if (typeof document === 'undefined') return;
+  const target = document.querySelector('#collection-grid');
+  if (target) target.innerHTML = renderCards(shown);
+  const countNode = document.querySelector('#collection-count');
+  if (countNode) countNode.textContent = `${shown.length} ${shown.length === 1 ? 'collection' : 'collections'}`;
+  const hasFilters = Boolean(indexQuery.trim() || indexCategory !== 'all');
+  const reset = document.querySelector('.collection-status-row [data-collection-reset]');
+  if (reset) reset.hidden = !hasFilters;
+  document.querySelectorAll('[data-collection-category]').forEach((button) => {
+    const active = button.dataset.collectionCategory === indexCategory;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  indexNotify?.();
+}
+
+export function setCollectionQuery(value) {
+  indexQuery = String(value || '').slice(0, 120);
+  applyCollectionFilters();
+}
+
+export function setCollectionCategory(value) {
+  const raw = String(value || '').trim().toLocaleLowerCase();
+  indexCategory = raw === 'all' ? 'all' : (indexCategories().find((name) => name.toLocaleLowerCase() === raw) || 'all');
+  applyCollectionFilters();
+}
+
+export function resetCollectionFilters() {
+  indexQuery = '';
+  indexCategory = 'all';
+  if (typeof document !== 'undefined') {
+    const input = document.querySelector('#collection-query');
+    if (input) input.value = '';
+  }
+  applyCollectionFilters();
+}
+
 export const stylesheet = '/app/explore.css';
 
-export async function renderIndex() {
+export async function renderIndex(context = {}) {
   let all;
   try { all = await loadCollections(); } catch { all = null; }
   if (!all?.length) {
+    indexItems = [];
     return `<div class="collection-index"><header class="catalogue-hero dither-band" data-dither="sand"><div><p class="eyebrow eyebrow-mark">Collections</p><h1 class="display">Routes, grouped.</h1>
       <p class="lede">${all ? 'No collections are published yet.' : 'Collections could not load right now.'} <a class="text-link" href="/routes/" data-view="routes">Browse every route</a>.</p></div></header></div>`;
   }
-  const cards = await Promise.all(all.map(async (collection) => card(collection, await routesOf(collection))));
+  indexItems = await Promise.all(all.map(async (collection) => ({ collection, routes: await routesOf(collection) })));
+  const categories = indexCategories();
+  indexQuery = String(context?.query ?? context?.params?.get('q') ?? '').trim().slice(0, 120);
+  const rawCategory = String(context?.params?.get('category') || '').trim().toLocaleLowerCase();
+  indexCategory = categories.find((name) => name.toLocaleLowerCase() === rawCategory) || 'all';
+  const shown = filteredCollections();
+  const hasFilters = Boolean(indexQuery || indexCategory !== 'all');
   return `<div class="collection-index">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/routes/" data-view="routes">Routes</a>${icon('chevron')}<b aria-current="page">Collections</b></nav>
     <header class="catalogue-hero dither-band" data-dither="sand"><div>
@@ -113,7 +202,22 @@ export async function renderIndex() {
       <h1 class="display">Routes, grouped.</h1>
       <p class="lede">Hand-picked sets of routes, each with a short introduction. ${all.length} ${all.length === 1 ? 'collection' : 'collections'} so far.</p>
     </div></header>
-    <div class="collection-grid">${cards.join('')}</div>
+    <div class="collection-controls">
+      <form class="catalogue-search" role="search" aria-label="Search collections" action="/collections/" data-collection-search>
+        <label class="sr-only" for="collection-query">Search collections</label>
+        ${icon('search')}
+        <input id="collection-query" type="search" name="q" placeholder="Search collections, places or themes" autocomplete="off" value="${escapeHtml(indexQuery)}">
+      </form>
+      ${categories.length > 1 ? `<div class="filter-chips" role="group" aria-label="Filter collections by category">
+        <button type="button" data-collection-category="all" class="${indexCategory === 'all' ? 'is-active' : ''}" aria-pressed="${indexCategory === 'all'}">All</button>
+        ${categories.map((name) => `<button type="button" data-collection-category="${escapeHtml(name)}" class="${indexCategory === name ? 'is-active' : ''}" aria-pressed="${indexCategory === name}">${escapeHtml(name)}</button>`).join('')}
+      </div>` : ''}
+      <div class="collection-status-row">
+        <p class="data-note"><span id="collection-count" role="status">${shown.length} ${shown.length === 1 ? 'collection' : 'collections'}</span></p>
+        <button type="button" class="text-link" data-collection-reset${hasFilters ? '' : ' hidden'}>Reset filters</button>
+      </div>
+    </div>
+    <div id="collection-grid" class="collection-grid">${renderCards(shown)}</div>
   </div>`;
 }
 

@@ -217,7 +217,7 @@ function draftTable(drafts) {
 }
 
 function portalEntry() {
-  return `<div class="empty-state">${icon('users')}<div><strong>Creator Studio sign-in</strong><p>Sign in on the Naarad app to submit stories for review. Local drafts on this page stay in this browser.</p><a class="button button-ghost button-sm" href="https://app.naarad.io/creators/?accounts=on">Sign in to Creator Studio ${icon('arrow')}</a></div></div>`;
+  return `<div class="empty-state">${icon('users')}<div><strong>Creator Studio sign-in</strong><p>Sign in on the Naarad app to submit stories for review. Local drafts on this page stay in this browser.</p><a class="button button-sm" href="https://app.naarad.io/creators/?accounts=on">Sign in to Creator Studio ${icon('arrow')}</a></div></div>`;
 }
 
 export async function render(context = {}) {

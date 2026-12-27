@@ -7,6 +7,7 @@ import { escapeHtml, picture } from '../media.js';
 import { icon } from '../icons.js';
 import * as Data from '../data.js';
 import { routeCard } from './home.js';
+import { loadCollections } from './collection.js';
 import { atlasMarkup } from '../atlas.js';
 import { loadPreviewTiles } from '../previews.js';
 import * as Seo from '../seo.js';
@@ -19,17 +20,19 @@ const SPORTS = [
 ];
 
 let routes = [];
+let collections = [];
 let query = '';
 let sport = 'all';
 let withStories = false;
 let region = 'all';
+let collection = 'all';
 let distance = 'any';
 let time = 'any';
 let level = 'any';
 let lang = 'any';
 let sort = 'default';
-let notify = null;          // main.js asks to hear about every change, to keep the address current
-let origin = null;          // the visitor's position, kept in this tab only and never sent anywhere
+let notify = null;
+let origin = null;
 const RECENT_KEY = 'naarad:recent-searches';
 
 const rad = (degrees) => (degrees * Math.PI) / 180;
@@ -109,12 +112,20 @@ const SORTS = { default: 'Suggested', short: 'Shortest first', long: 'Longest fi
 const LANGUAGE_NAMES = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati' };
 const inBand = (value, [, low, high]) => value != null && value >= low && value < high;
 
-/** Filters the visitor has set, as labelled chips: [key, label]. */
+function availableCollections() {
+  const known = new Set(routes.map((route) => route.slug));
+  return collections.filter((item) => (item.routes || []).some((slug) => known.has(slug)));
+}
+
 export function activeFilters() {
   const out = [];
-  if (query) out.push(['query', `Search: ${query}`]);
+  if (query.trim()) out.push(['query', `Search: ${query.trim()}`]);
   if (sport !== 'all') out.push(['sport', SPORTS.find((item) => item.id === sport)?.label || sport]);
   if (region !== 'all') out.push(['region', `Region: ${region}`]);
+  if (collection !== 'all') {
+    const found = collections.find((item) => item.slug === collection);
+    out.push(['collection', `Collection: ${found?.title || collection}`]);
+  }
   if (withStories) out.push(['stories', 'Has story stops']);
   if (distance !== 'any') out.push(['distance', DISTANCES[distance][0]]);
   if (time !== 'any') out.push(['time', TIMES[time][0]]);
@@ -123,11 +134,11 @@ export function activeFilters() {
   return out;
 }
 
-/** The new filters as address parameters, so a filtered view can be shared. */
 export function filterParams() {
   const params = {};
   if (sport !== 'all') params.sport = sport;
   if (region !== 'all') params.region = region;
+  if (collection !== 'all') params.collection = collection;
   if (withStories) params.stories = '1';
   if (distance !== 'any') params.d = distance;
   if (time !== 'any') params.t = time;
@@ -145,28 +156,48 @@ function matches(route) {
   if (sport !== 'all' && route.sport !== sport) return false;
   if (withStories && !route.hasStops) return false;
   if (region !== 'all' && route.region !== region) return false;
-  if (!query) return true;
-  const haystack = `${route.name} ${route.location || ''} ${(route.themes || []).join(' ')}`.toLocaleLowerCase();
-  return haystack.includes(query.toLocaleLowerCase());
-}
-
-function grid(list) {
-  if (!list.length) {
-    return `<p class="catalogue-empty">No routes match yet. ${activeFilters().length ? '<button type="button" class="text-link" data-clear-all>Clear all filters</button> to see every route, or try' : 'Try'} another place.</p>`;
+  if (collection !== 'all') {
+    const chosen = collections.find((item) => item.slug === collection);
+    if (!chosen || !(chosen.routes || []).includes(route.slug)) return false;
   }
-  return list.map((route) => routeCard(route)).join('');
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return true;
+  const haystack = [
+    route.name,
+    route.location,
+    route.region,
+    route.subtitle,
+    route.lede,
+    route.overview,
+    route.sport,
+    route.surface,
+    route.difficulty,
+    ...(route.themes || []),
+  ].filter(Boolean).join(' ').toLocaleLowerCase();
+  return terms.every((term) => haystack.includes(term));
 }
 
-export function applyFilters() {
-  // Before render() has loaded the routes (someone typing into a pre-rendered
-  // catalogue while the script arrives) there is nothing to filter yet.
-  if (!routes.length) return;
+export function filteredRoutes() {
   const list = routes.filter(matches);
   if (sort === 'short') list.sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity));
   else if (sort === 'long') list.sort((a, b) => (b.distanceM ?? -1) - (a.distanceM ?? -1));
   else if (sort === 'stories') list.sort((a, b) => (b.stopCount || 0) - (a.stopCount || 0));
   else if (origin) list.sort((a, b) => (startOf(a) ? distanceKm(origin, startOf(a)) : 1e9) - (startOf(b) ? distanceKm(origin, startOf(b)) : 1e9));
-  if (typeof document === 'undefined') return;   // pre-render and unit tests have no page to redraw
+  return list;
+}
+
+function grid(list) {
+  if (!list.length) {
+    const hasFilters = activeFilters().length > 0;
+    return `<div class="empty-state catalogue-empty">${icon('search')}<div><strong>No matching routes</strong><p>${hasFilters ? 'No routes in the catalog match your current filters.' : 'Try another place, theme or route name.'}</p><div class="catalogue-empty-actions">${hasFilters ? '<button type="button" class="button button-sm" data-clear-all>Reset filters</button>' : ''}<a class="text-link" href="/collections/" data-view="collections">Browse collections ${icon('arrow')}</a></div></div></div>`;
+  }
+  return list.map((route) => routeCard(route)).join('');
+}
+
+export function applyFilters() {
+  if (!routes.length) return;
+  const list = filteredRoutes();
+  if (typeof document === 'undefined') return;
   const target = document.querySelector('#catalogue-grid');
   if (target) { target.innerHTML = grid(list); loadPreviewTiles(target); }
   document.dispatchEvent(new CustomEvent('catalogue:filtered', { detail: { slugs: list.map((route) => route.slug) } }));
@@ -176,11 +207,10 @@ export function applyFilters() {
   notify?.();
 }
 
-/** Keep the controls and the chip bar in step with the filters, whichever way they were changed. */
 function syncControls() {
   const set = (selector, value) => { const node = document.querySelector(selector); if (node && node.value !== value) node.value = value; };
   set('[data-filter="distance"]', distance); set('[data-filter="time"]', time); set('[data-filter="lang"]', lang);
-  set('[data-filter="sort"]', sort); set('[data-filter-region]', region);
+  set('[data-filter="sort"]', sort); set('[data-filter="collection"]', collection); set('[data-filter-region]', region);
   document.querySelectorAll('[data-filter-level]').forEach((button) => {
     const on = button.dataset.filterLevel === level;
     button.classList.toggle('is-active', on); button.setAttribute('aria-pressed', String(on));
@@ -191,22 +221,25 @@ function syncControls() {
   });
   const stories = document.querySelector('[data-filter-stories]');
   if (stories) stories.checked = withStories;
+  const chips = activeFilters();
+  const resetBtn = document.querySelector('[data-filters-reset]');
+  if (resetBtn) resetBtn.hidden = !chips.length;
   const bar = document.querySelector('#active-filters');
   if (bar) {
-    const chips = activeFilters();
     bar.hidden = !chips.length;
     bar.innerHTML = chips.map(([key, label]) => `<button type="button" class="filter-pill" data-clear-filter="${escapeHtml(key)}" aria-label="Remove ${escapeHtml(label)}">${escapeHtml(label)} <span aria-hidden="true">×</span></button>`).join('')
       + (chips.length ? '<button type="button" class="text-link" data-clear-all>Clear all filters</button>' : '');
   }
 }
 
-/** Set one of the range, level, language or sort filters by name. */
 export function setFilter(name, value) {
-  if (name === 'distance') distance = Object.hasOwn(DISTANCES, value) ? value : 'any';
-  if (name === 'time') time = Object.hasOwn(TIMES, value) ? value : 'any';
-  if (name === 'level') level = Object.hasOwn(LEVELS, value) && value !== level ? value : 'any';
-  if (name === 'lang') lang = value === 'any' || (LANGUAGE_NAMES[value] && routes.some((route) => (route.languages || []).includes(value))) ? value : 'any';
-  if (name === 'sort') sort = Object.hasOwn(SORTS, value) ? value : 'default';
+  const clean = String(value || '').trim().toLowerCase();
+  if (name === 'distance') distance = Object.hasOwn(DISTANCES, clean) ? clean : 'any';
+  if (name === 'time') time = Object.hasOwn(TIMES, clean) ? clean : 'any';
+  if (name === 'level') level = Object.hasOwn(LEVELS, clean) && clean !== level ? clean : 'any';
+  if (name === 'lang') lang = clean === 'any' || (LANGUAGE_NAMES[clean] && routes.some((route) => (route.languages || []).includes(clean))) ? clean : 'any';
+  if (name === 'sort') sort = Object.hasOwn(SORTS, clean) ? clean : 'default';
+  if (name === 'collection') collection = availableCollections().some((item) => item.slug === clean) ? clean : 'all';
   applyFilters();
 }
 
@@ -214,6 +247,7 @@ function reset(name) {
   if (name === 'query') { query = ''; const input = document.querySelector('#catalogue-query'); if (input) input.value = ''; }
   if (name === 'sport') sport = 'all';
   if (name === 'region') region = 'all';
+  if (name === 'collection') collection = 'all';
   if (name === 'stories') withStories = false;
   if (name === 'distance') distance = 'any';
   if (name === 'time') time = 'any';
@@ -242,41 +276,54 @@ export function setSport(value) { sport = value; applyFilters(); }
 export function setRegion(value) { region = value; applyFilters(); }
 export function setWithStories(value) { withStories = value; applyFilters(); }
 
-/** Several filters at once, redrawing the grid only if one of them changed. */
 export function setFilters(next) {
-  const before = [query, region, withStories].join('|');
-  if (next.query != null) query = next.query;
+  const before = [query, region, collection, withStories].join('|');
+  if (next.query != null) query = String(next.query).slice(0, 120);
   if (next.region != null) region = next.region;
+  if (next.collection != null) collection = availableCollections().some((item) => item.slug === next.collection) ? next.collection : 'all';
   if (next.withStories != null) withStories = next.withStories;
-  if ([query, region, withStories].join('|') !== before) applyFilters();
+  if ([query, region, collection, withStories].join('|') !== before) applyFilters();
 }
 
 export async function render(context = {}) {
-  routes = await Data.loadRoutes();
-  query = context.query || '';
-  origin = null;      // a fresh page starts with the Near me button off
+  [routes, collections] = await Promise.all([Data.loadRoutes(), loadCollections().catch(() => [])]);
+  const regions = [...new Set(routes.map((route) => route.region).filter(Boolean))].sort();
+  const colList = availableCollections();
+  const themes = [...new Set(routes.flatMap((route) => route.themes || []))];
+  query = String(context.query ?? context.params?.get('q') ?? '').trim().slice(0, 120);
+  origin = null;
   distance = 'any'; time = 'any'; level = 'any'; lang = 'any'; sort = 'default';
-  sport = 'all'; region = 'all'; withStories = false;
+  sport = 'all'; region = 'all'; collection = 'all'; withStories = false;
   if (context.params) {
     const params = context.params;
-    const pick = (key, allowed) => (allowed.includes(params.get(key)) ? params.get(key) : null);
+    const raw = (key) => String(params.get(key) || '').trim();
+    const pick = (key, allowed) => {
+      const val = raw(key).toLowerCase();
+      return allowed.includes(val) ? val : null;
+    };
     sport = pick('sport', SPORTS.map((item) => item.id)) || 'all';
     distance = pick('d', Object.keys(DISTANCES)) || 'any';
     time = pick('t', Object.keys(TIMES)) || 'any';
     level = pick('lv', Object.keys(LEVELS)) || 'any';
     sort = pick('sort', Object.keys(SORTS)) || 'default';
-    withStories = params.get('stories') === '1';
-    region = routes.some((route) => route.region === params.get('region')) ? params.get('region') : 'all';
-    lang = audioLanguages().includes(params.get('lang')) ? params.get('lang') : 'any';
+    withStories = ['1', 'true'].includes(raw('stories').toLowerCase());
+    const rawRegion = raw('region').toLocaleLowerCase();
+    region = regions.find((name) => name.toLocaleLowerCase() === rawRegion) || 'all';
+    const rawCol = raw('collection').toLowerCase();
+    collection = colList.find((item) => item.slug === rawCol)?.slug || 'all';
+    lang = pick('lang', audioLanguages()) || 'any';
+    if (!query && raw('theme')) {
+      const matchedTheme = themes.find((name) => name.toLocaleLowerCase() === raw('theme').toLocaleLowerCase());
+      if (matchedTheme) query = matchedTheme;
+    }
   }
-  const shown = routes.filter(matches);
-  const regions = [...new Set(routes.map((route) => route.region).filter(Boolean))].sort();
+  const shown = filteredRoutes();
   const withStops = routes.filter((route) => route.hasStops).length;
 
-  const search = `<form class="catalogue-search" role="search" aria-label="Search routes" onsubmit="return false">
+  const search = `<form class="catalogue-search" role="search" aria-label="Search routes" action="/routes/" data-catalogue-search>
   <label class="sr-only" for="catalogue-query">Search routes and places</label>
   ${icon('search')}
-  <input id="catalogue-query" type="search" placeholder="Search a place, route or theme" autocomplete="off" list="catalogue-suggestions" value="${escapeHtml(query)}">
+  <input id="catalogue-query" type="search" name="q" placeholder="Search a place, route or theme" autocomplete="off" list="catalogue-suggestions" value="${escapeHtml(query)}">
   <datalist id="catalogue-suggestions">${suggestions().map((name) => `<option value="${escapeHtml(name)}"></option>`).join('')}</datalist>
 </form>`;
   const atlas = atlasMarkup(routes, { search });
@@ -310,6 +357,14 @@ export async function render(context = {}) {
             ${regions.map((name) => `<option value="${escapeHtml(name)}" ${name === region ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
           </select>
         </fieldset>
+        ${colList.length ? `<fieldset>
+          <legend>Collection</legend>
+          <label class="sr-only" for="filter-collection">Collection</label>
+          <select id="filter-collection" data-filter="collection">
+            <option value="all">All collections</option>
+            ${colList.map((item) => `<option value="${escapeHtml(item.slug)}" ${item.slug === collection ? 'selected' : ''}>${escapeHtml(item.title)}</option>`).join('')}
+          </select>
+        </fieldset>` : ''}
         <fieldset>
           <legend>Distance</legend>
           <label class="sr-only" for="filter-distance">Distance</label>
@@ -347,6 +402,7 @@ export async function render(context = {}) {
             <span>Has story stops</span>
           </label>
         </fieldset>
+        <button type="button" class="button button-sm" data-clear-all data-filters-reset${activeFilters().length ? '' : ' hidden'}>Reset filters</button>
         <p class="data-note">Route lines are shown only where a track or a published stop sequence exists.</p>
       </aside>
 
