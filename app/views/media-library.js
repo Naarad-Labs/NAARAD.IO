@@ -8,6 +8,7 @@ import { escapeHtml } from '../media.js';
 import { icon } from '../icons.js';
 import * as Drafts from '../studio-store.js';
 import * as Account from '../account.js';
+import * as Seo from '../seo.js';
 
 const NAV = [
   { id: 'create', label: 'Create stories', icon: 'mic' },
@@ -87,7 +88,7 @@ export function render() {
           </div>
 
           <div class="studio-actions">
-            <a class="button button-sm" href="/creators/">${icon('arrow')} Back to Create</a>
+            <a class="button button-sm" href="/creators/" data-view="creators">${icon('arrow')} Back to Create</a>
           </div>
         </section>
       </div>
@@ -102,5 +103,7 @@ export function meta() {
     title: 'Media Library · Creator Studio · Naarad',
     description: 'Manage audio files and photos for your stories in Naarad.',
     path: '/creators/media/',
+    card: Seo.HOME_CARD,
+    schema: [Seo.breadcrumbs([['Creators', '/creators/'], ['Media Library', '/creators/media/']])],
   };
 }

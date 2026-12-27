@@ -7,8 +7,11 @@ import { icon } from '../icons.js';
 import * as Data from '../data.js';
 import { routeCard } from './home.js';
 import { routePreview } from '../previews.js';
-import { collectionPath, routePath } from '../urls.js';
+import { collectionPath, routePath, cataloguePath } from '../urls.js';
 import * as Seo from '../seo.js';
+import { loadPrefs, savePrefs, clearPrefs } from '../filter-prefs.js';
+
+const COLLECTION_PREFS_KEY = 'naarad.filters.collections.v1';
 
 let loading = null;
 
@@ -138,8 +141,13 @@ function renderCards(items) {
   return items.map(({ collection, routes }) => card(collection, routes)).join('');
 }
 
-export function applyCollectionFilters() {
+export function applyCollectionFilters({ persist = true, push = false } = {}) {
   if (!indexItems.length) return;
+  if (persist) {
+    const prefs = { ...filterParams() };
+    if (indexQuery.trim()) prefs.q = indexQuery.trim();
+    savePrefs(COLLECTION_PREFS_KEY, prefs);
+  }
   const shown = filteredCollections();
   if (typeof document === 'undefined') return;
   const target = document.querySelector('#collection-grid');
@@ -154,28 +162,47 @@ export function applyCollectionFilters() {
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', String(active));
   });
-  indexNotify?.();
+  indexNotify?.({ push });
 }
 
-export function setCollectionQuery(value) {
+export function setCollectionQuery(value, { push = false } = {}) {
   indexQuery = String(value || '').slice(0, 120);
-  applyCollectionFilters();
+  applyCollectionFilters({ persist: true, push });
 }
 
 export function setCollectionCategory(value) {
   const raw = String(value || '').trim().toLocaleLowerCase();
   indexCategory = raw === 'all' ? 'all' : (indexCategories().find((name) => name.toLocaleLowerCase() === raw) || 'all');
-  applyCollectionFilters();
+  applyCollectionFilters({ persist: true, push: true });
 }
 
 export function resetCollectionFilters() {
   indexQuery = '';
   indexCategory = 'all';
+  clearPrefs(COLLECTION_PREFS_KEY);
   if (typeof document !== 'undefined') {
     const input = document.querySelector('#collection-query');
     if (input) input.value = '';
   }
-  applyCollectionFilters();
+  applyCollectionFilters({ persist: false, push: true });
+}
+
+export function restoreCollectionFilters(hasExplicitParams = false) {
+  if (hasExplicitParams || !indexItems.length) return false;
+  const saved = loadPrefs(COLLECTION_PREFS_KEY);
+  if (!saved) return false;
+  const nextQuery = String(saved.q || '').trim().slice(0, 120);
+  const rawCategory = String(saved.category || '').trim().toLocaleLowerCase();
+  const nextCategory = indexCategories().find((name) => name.toLocaleLowerCase() === rawCategory) || 'all';
+  if (!nextQuery && nextCategory === 'all') return false;
+  indexQuery = nextQuery;
+  indexCategory = nextCategory;
+  if (typeof document !== 'undefined') {
+    const input = document.querySelector('#collection-query');
+    if (input) input.value = indexQuery;
+  }
+  applyCollectionFilters({ persist: false, push: false });
+  return true;
 }
 
 export const stylesheet = '/app/explore.css';
@@ -241,6 +268,60 @@ export async function indexMeta() {
   };
 }
 
+function collectionItinerary(collection, routes) {
+  if (!routes.length) return '';
+  const measured = routes.filter((route) => route.durationMin != null);
+  const totalMin = measured.reduce((sum, route) => sum + route.durationMin, 0);
+  const durationLine = measured.length === routes.length
+    ? `Combined measured duration: ${Data.formatDuration(totalMin)} across ${routes.length} ${routes.length === 1 ? 'route' : 'routes'}.`
+    : measured.length
+      ? `${Data.formatDuration(totalMin)} measured across ${measured.length} of ${routes.length} routes; ${routes.length - measured.length} not yet measured.`
+      : 'Route durations in this collection are not yet measured.';
+  return `<section class="collection-itinerary" aria-labelledby="collection-itinerary-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow eyebrow-mark">Ordered stops and times</p>
+        <h2 class="section-title" id="collection-itinerary-title">Routes in this collection</h2>
+      </div>
+      <div class="section-head-aside"><p>${escapeHtml(durationLine)}</p></div>
+    </div>
+    <ol class="collection-route-list">
+      ${routes.map((route, idx) => {
+        const href = routePath(route.slug);
+        const duration = Data.formatDuration(route.durationMin) || Data.NOT_MEASURED;
+        const distance = Data.formatDistance(route.distanceM) || Data.NOT_MEASURED;
+        return `<li class="collection-route-item">
+          <div class="collection-route-item-head">
+            <div>
+              <span class="stop-index">${idx + 1}</span>
+              <a href="${href}" data-route="${escapeHtml(route.slug)}"><strong>${escapeHtml(route.name)}</strong></a>
+              <span class="data-note">${escapeHtml(route.location || route.region || 'Location not listed')}</span>
+            </div>
+            <div class="collection-route-item-meta">
+              <span>${icon('clock')}${escapeHtml(duration)}</span>
+              <span>${icon('walk')}${escapeHtml(distance)}</span>
+              <button type="button" class="button button-sm" data-action="copy-link" data-share-url="${escapeHtml(href)}">${icon('link')} <span>Copy link</span></button>
+            </div>
+          </div>
+          ${route.stops?.length ? `<ol class="collection-stop-preview" aria-label="Ordered stops for ${escapeHtml(route.name)}">
+            ${route.stops.map((stop) => `<li><a href="${routePath(route.slug, stop.order === route.stops[0].order ? null : stop.order)}">${stop.order}. ${escapeHtml(stop.name)}</a></li>`).join('')}
+          </ol>` : '<p class="data-note">Ordered stops are not yet published for this route.</p>'}
+        </li>`;
+      }).join('')}
+    </ol>
+  </section>
+  <section class="collection-access" aria-labelledby="collection-access-title">
+    <h2 id="collection-access-title" class="eyebrow eyebrow-mark">Access and offline use</h2>
+    <p>Every route in this collection opens free in your browser without signing in. Check each route page for surface notes and local site hours; step-free accessibility has not been surveyed across routes.</p>
+    <p class="data-note">Opening a route online caches its page and written text for offline reading and device read-aloud. Interactive map tiles require a live connection, and downloadable offline audio bundles are not part of this release.</p>
+    <div class="portal-card-actions">
+      <a class="button button-primary button-sm" href="https://app.naarad.io/explore/">Open visitor app ${icon('arrow')}</a>
+      <a class="button button-sm" href="${cataloguePath('', '/routes/', { collection: collection.slug })}" data-view="routes">Filter collection on map ${icon('arrow')}</a>
+      <a class="text-link" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a>
+    </div>
+  </section>`;
+}
+
 export async function render({ collection }) {
   const routes = await routesOf(collection);
   const [first, ...more] = collection.intro || [];
@@ -258,6 +339,7 @@ export async function render({ collection }) {
       ${more.length ? `<details><summary class="text-link">Read more</summary>${more.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}</details>` : ''}
     </div>
     <section aria-label="Routes in this collection">${routes.length ? `<div class="route-card-grid">${routes.map((route) => routeCard(route)).join('')}</div>` : '<p class="catalogue-empty">None of this collection\'s routes are published yet.</p>'}</section>
+    ${collectionItinerary(collection, routes)}
   </article>`;
 }
 

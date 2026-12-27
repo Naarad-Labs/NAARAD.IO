@@ -24,8 +24,10 @@
       var path = location.pathname, to = null;
       var old = path.match(/^\/(route|story)\/([^/]+)\/?$/);
       if (old) to = (old[1] === 'route' ? '/routes/' : '/stories/') + old[2] + '/';
-      else if (/^\/(explore|routes|stories|creators|venues|journey|about)$/.test(path)) to = path + '/';
-      else if (/^\/(routes|stories)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/venue\/?$/.test(path)) to = '/venues/';
+      else if (/^\/(explore|routes|stories|collections|creators|venues|journey|about)$/.test(path)) to = path + '/';
+      else if (/^\/(routes|stories|collections)\/[^/.]+$/.test(path)) to = path + '/';
+      else if (/^\/creators\/(media|moderation)$/.test(path)) to = path + '/';
       if (to) location.replace(to + location.search + location.hash);
     })();
   </script>

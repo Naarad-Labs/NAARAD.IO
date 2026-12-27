@@ -227,12 +227,28 @@ function stopPanel(route, stop) {
   </section>`;
 }
 
+const practicalCache = new Map();
+
+async function loadPractical(route) {
+  if (route?.source !== 'editorial') return null;
+  if (practicalCache.has(route.slug)) return practicalCache.get(route.slug);
+  try {
+    const response = await fetch(`/content/practical/${encodeURIComponent(route.slug)}.json`, { cache: 'no-cache' });
+    const data = response.ok ? await response.json() : null;
+    practicalCache.set(route.slug, data);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 function stopRail(route, selected) {
   if (!route.stops.length) return '';
+  const duration = Data.formatDuration(route.durationMin);
   return `<aside class="stop-rail" id="section-stops" aria-labelledby="stops-heading">
     <div class="stop-rail-head">
       <h2 id="stops-heading" class="eyebrow eyebrow-mark">All stops (${route.stopCount})</h2>
-      <span class="chip">In route order</span>
+      <span class="chip">${duration ? `${escapeHtml(duration)} · ` : ''}In route order</span>
     </div>
     <ol class="stop-list">
       ${route.stops.map((stop) => `<li class="stop-row">
@@ -400,6 +416,46 @@ async function relatedSection(route) {
   </section>`;
 }
 
+function routeAccess(route, practical) {
+  const gt = practical?.gettingThere;
+  const details = [];
+  if (practical?.site?.hours) details.push(['Site hours', practical.site.hours]);
+  if (gt?.nearestStation?.name) details.push(['Nearest rail station', gt.nearestStation.name]);
+  if (gt?.nearestAirport?.name) details.push(['Nearest airport', gt.nearestAirport.name]);
+  if (gt?.localTransport?.summary) details.push(['Local transport', gt.localTransport.summary]);
+  if (route.surface) details.push(['Surface', route.surface]);
+
+  const appHref = `https://app.naarad.io/routes/${encodeURIComponent(route.slug)}/`;
+  const offlineNote = Offline.enabled()
+    ? 'Offline bundles on this browser save the page, text and photos only; map tiles and audio are excluded.'
+    : 'Downloadable offline map packs and recorded audio bundles are not part of this public release.';
+
+  return `<section class="route-access" id="section-access" aria-labelledby="access-title">
+    <h2 id="access-title" class="eyebrow eyebrow-mark">Access and offline use</h2>
+    <div class="route-access-grid">
+      <div class="route-access-card">
+        <h3>Getting there and on-site access</h3>
+        ${details.length
+    ? `<dl class="stop-facts">${details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>`
+    : '<p>Transit, entry and opening-hour details are not yet published for this route. Check local site hours before setting out.</p>'}
+        <p class="data-note">Step-free and wheelchair accessibility have not been surveyed for this route. Open this page in any browser with no sign-in required.</p>
+        <div class="route-portal-actions">
+          <a class="button button-primary button-sm" href="${escapeHtml(appHref)}">Open route in visitor app ${icon('arrow')}</a>
+          <a class="text-link" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a>
+        </div>
+      </div>
+      <div class="route-access-card">
+        <h3>What works offline</h3>
+        <ul class="route-access-list">
+          <li><b>Available offline after opening online:</b> cached route page, published stop stories, device read-aloud of written text, and locally saved bookmarks or journal notes.</li>
+          <li><b>Requires a live connection:</b> interactive map tiles and optional account sign-in on app.naarad.io.</li>
+          <li><b>Not yet available:</b> ${escapeHtml(offlineNote)}</li>
+        </ul>
+      </div>
+    </div>
+  </section>`;
+}
+
 function routePortals() {
   return `<section class="route-portals" aria-labelledby="route-portals-title">
     <h2 id="route-portals-title" class="eyebrow eyebrow-mark">Optional sign-in</h2>
@@ -427,8 +483,7 @@ function routePortals() {
 export async function render(context) {
   const route = context.route;
   const selected = context.stop || route.stops[0]?.order || 0;
-  const related = await relatedSection(route);
-  const collected = await inCollections(route);
+  const [related, collected, practical] = await Promise.all([relatedSection(route), inCollections(route), loadPractical(route)]);
 
   return `<article class="route-page" data-route="${escapeHtml(route.slug)}">
     ${hero(route)}
@@ -443,6 +498,7 @@ export async function render(context) {
     </div>
     ${glance(route)}
     ${overview(route)}
+    ${routeAccess(route, practical)}
     ${photoStrip(route)}
     ${collected}
     ${routePortals()}

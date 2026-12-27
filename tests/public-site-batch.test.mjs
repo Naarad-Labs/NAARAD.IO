@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = new URL('../', import.meta.url);
 globalThis.fetch = async (input) => {
@@ -23,6 +24,9 @@ const HomeView = await import('../app/views/home.js');
 const JourneyView = await import('../app/views/journey.js');
 const StudioView = await import('../app/views/studio.js');
 const MediaLibraryView = await import('../app/views/media-library.js');
+const Itinerary = await import('../app/itinerary.js');
+const FilterPrefs = await import('../app/filter-prefs.js');
+const CheckSitemap = await import('../scripts/check-sitemap.mjs');
 await Media.loadMedia();
 const routes = await Data.loadRoutes();
 
@@ -172,4 +176,112 @@ test('route, discover and creator pages preserve guest access, share/copy contro
   assert.match(homeHtml, /href="\/venues\/"[^>]*>Venue partner guide/);
   assert.doesNotMatch(await JourneyView.render(), /button-ghost/);
   assert.doesNotMatch(await StudioView.render(), /button-ghost/);
+});
+
+test('venues 404 fallback, singular /venue redirect and sitemap checker handle /venues/ cleanly', async () => {
+  assert.equal(Urls.legacyTarget(new URL('/venue', Urls.ORIGIN)), '/venues/');
+  assert.equal(Urls.legacyTarget(new URL('/venue/', Urls.ORIGIN)), '/venues/');
+
+  const shell = fs.readFileSync(new URL('app/shell.html', ROOT), 'utf8');
+  assert.match(shell, /\\\/venue\\\/\?/);
+  assert.match(shell, /explore\|routes\|stories\|collections\|creators\|venues\|journey\|about/);
+
+  const notFound = await InfoView.render({ view: 'not-found' });
+  assert.match(notFound, /href="\/venues\/"[^>]*>Venue partners/);
+
+  const mediaMeta = MediaLibraryView.meta();
+  assert.equal(mediaMeta.path, '/creators/media/');
+  assert.ok(mediaMeta.card);
+  assert.match(MediaLibraryView.render(), /href="\/creators\/" data-view="creators"/);
+
+  const builtPages = CheckSitemap.findBuiltPages(fileURLToPath(ROOT));
+  assert.ok(builtPages.every((page) => !page.address.includes('\\')));
+});
+
+test('itinerary finder uses real catalog fields, marks unmeasured routes honestly and manages local guest shortlist', async () => {
+  Itinerary.clearShortlist();
+  Itinerary.clearItineraryPrefs();
+
+  const parsed = Itinerary.parseItineraryParams(new URLSearchParams('time=mid&place=karnataka&lang=EN'), routes);
+  assert.deepEqual(parsed, { time: 'mid', place: 'Karnataka', lang: 'en' });
+
+  const timed = Itinerary.matchItinerary(routes, { time: 'mid', place: 'Karnataka', lang: 'any' });
+  assert.ok(timed.matches.every((route) => route.durationMin != null && route.durationMin >= 60 && route.durationMin <= 180));
+  assert.ok(timed.omittedUnmeasured >= 1);
+
+  const discoverHtml = await DiscoverView.render({ params: new URLSearchParams('time=mid&place=Karnataka') });
+  assert.match(discoverHtml, /id="itinerary-finder"/);
+  assert.match(discoverHtml, /unmeasured duration/);
+  assert.match(discoverHtml, /Hampi Heritage Trail/);
+
+  assert.equal(Itinerary.toggleShortlist('hampi-heritage-trail', routes), true);
+  assert.equal(Itinerary.toggleShortlist('mysore-palace-heritage-walk', routes), true);
+  assert.equal(Itinerary.toggleShortlist('does-not-exist', routes), false);
+  const shortlisted = Itinerary.shortlistRoutes(routes);
+  assert.deepEqual(shortlisted.map((route) => route.slug), ['hampi-heritage-trail', 'mysore-palace-heritage-walk']);
+
+  const shortlistHtml = Itinerary.renderShortlist(routes);
+  assert.match(shortlistHtml, /1 not yet measured/);
+  assert.match(shortlistHtml, /data-shortlist-share/);
+  assert.match(shortlistHtml, /data-shortlist-clear/);
+
+  const shareText = Itinerary.shortlistShareText(routes, 'https://naarad.io');
+  assert.match(shareText, /https:\/\/naarad\.io\/routes\/hampi-heritage-trail\//);
+  assert.match(shareText, /https:\/\/naarad\.io\/routes\/mysore-palace-heritage-walk\//);
+
+  Itinerary.clearShortlist();
+  assert.deepEqual(Itinerary.shortlistRoutes(routes), []);
+});
+
+test('route and collection pages include ordered stops, honest durations, access guidance, app CTA and offline distinction', async () => {
+  const hampi = routes.find((route) => route.slug === 'hampi-heritage-trail');
+  const hampiHtml = await RouteView.render({ route: hampi, stop: 1 });
+  assert.match(hampiHtml, /id="section-access"/);
+  assert.match(hampiHtml, /Hosapete Junction \(HPT\)/);
+  assert.match(hampiHtml, /Step-free and wheelchair accessibility have not been surveyed/);
+  assert.match(hampiHtml, /Available offline after opening online:/);
+  assert.match(hampiHtml, /Requires a live connection:/);
+  assert.match(hampiHtml, /href="https:\/\/app\.naarad\.io\/routes\/hampi-heritage-trail\/"[^>]*>Open route in visitor app/);
+
+  const mysore = routes.find((route) => route.slug === 'mysore-palace-heritage-walk');
+  const mysoreHtml = await RouteView.render({ route: mysore });
+  assert.match(mysoreHtml, /Transit, entry and opening-hour details are not yet published/);
+  assert.match(mysoreHtml, /href="https:\/\/app\.naarad\.io\/routes\/mysore-palace-heritage-walk\/"[^>]*>Open route in visitor app/);
+
+  const collections = await CollectionView.loadCollections();
+  const royal = collections.find((item) => item.slug === 'royal-cities-of-the-south');
+  const royalHtml = await CollectionView.render({ collection: royal });
+  assert.match(royalHtml, /id="collection-itinerary-title"/);
+  assert.match(royalHtml, /2 of 4 routes; 2 not yet measured/);
+  assert.match(royalHtml, /Virupaksha Temple/);
+  assert.match(royalHtml, /Ordered stops are not yet published for this route\./);
+  assert.match(royalHtml, /id="collection-access-title"/);
+  assert.match(royalHtml, /href="https:\/\/app\.naarad\.io\/explore\/"[^>]*>Open visitor app/);
+  assert.match(royalHtml, /href="\/routes\/\?collection=royal-cities-of-the-south"/);
+});
+
+test('persistent local filter preferences restore safely across pages and clear on reset', async () => {
+  FilterPrefs.clearPrefs('naarad.filters.routes.v1');
+  FilterPrefs.clearPrefs('naarad.filters.collections.v1');
+
+  await ExploreView.render({ params: new URLSearchParams('') });
+  ExploreView.setFilter('distance', 'short');
+  await ExploreView.render({ params: new URLSearchParams('') });
+  assert.deepEqual(ExploreView.filterParams(), {});
+  assert.equal(ExploreView.restoreSavedFilters(true), false);
+  assert.equal(ExploreView.restoreSavedFilters(false), true);
+  assert.deepEqual(ExploreView.filterParams(), { d: 'short' });
+  ExploreView.clearAll();
+  await ExploreView.render({ params: new URLSearchParams('') });
+  assert.equal(ExploreView.restoreSavedFilters(false), false);
+
+  await CollectionView.renderIndex();
+  CollectionView.setCollectionCategory('Heritage');
+  await CollectionView.renderIndex();
+  assert.deepEqual(CollectionView.filterParams(), {});
+  assert.equal(CollectionView.restoreCollectionFilters(false), true);
+  assert.deepEqual(CollectionView.filterParams(), { category: 'Heritage' });
+  CollectionView.resetCollectionFilters();
+  await CollectionView.renderIndex();
+  assert.equal(CollectionView.restoreCollectionFilters(false), false);
 });

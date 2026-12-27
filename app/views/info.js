@@ -97,7 +97,7 @@ const PAGES = {
     title: 'This page is not <br><span class="accent">on the map.</span>',
     lede: 'The address may be mistyped, or the page may have moved. Every route and story on Naarad is listed on the pages below.',
     photo: null,
-    actions: [{ label: 'Browse routes', view: 'routes' }, { label: 'Read the stories', view: 'stories' }],
+    actions: [{ label: 'Browse routes', view: 'routes' }, { label: 'Read the stories', view: 'stories' }, { label: 'Venue partners', view: 'venues' }],
     sections: [],
   },
 };

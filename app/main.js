@@ -82,32 +82,50 @@ const pushAddress = (address, leftAt) => {
 };
 const replaceAddress = (address) => { history.replaceState(history.state, '', address); here = location.pathname + location.search; };
 
-/* A pre-rendered catalogue can be typed into before the script arrives; what
-   the visitor already typed or ticked still counts once it has. */
-async function syncCatalogue() {
+const syncAddress = (address, push = false) => {
+  if (!address || address === location.pathname + location.search) return;
+  if (push) pushAddress(address, window.scrollY);
+  else replaceAddress(address);
+};
+
+async function syncCatalogue(nav = {}) {
   const explore = await moduleFor('explore');
   const input = $('#catalogue-query');
-  explore.setFilters({
-    query: input?.value || '',
-    region: $('[data-filter-region]')?.value || 'all',
-    collection: $('[data-filter="collection"]')?.value || 'all',
-    withStories: Boolean($('[data-filter-stories]')?.checked),
-  });
-  explore.onChange(() => {
+  explore.onChange(({ push = false } = {}) => {
     if (state.page?.name !== 'routes') return;
-    if (state.page?.address) replaceAddress(state.page.address({ query: explore.currentQuery().trim() }));
+    if (state.page?.address) syncAddress(state.page.address({ query: explore.currentQuery().trim() }), push);
   });
-  if (input?.value && state.page?.address) replaceAddress(state.page.address({ query: input.value.trim() }));
+  const restored = explore.restoreSavedFilters(Boolean(nav.hasParams || nav.fromHistory));
+  if (!restored) {
+    explore.setFilters({
+      query: input?.value || '',
+      region: $('[data-filter-region]')?.value || 'all',
+      collection: $('[data-filter="collection"]')?.value || 'all',
+      withStories: Boolean($('[data-filter-stories]')?.checked),
+    });
+  }
+  if (state.page?.address) syncAddress(state.page.address({ query: explore.currentQuery().trim() }), false);
 }
 
-async function syncCollections() {
+async function syncCollections(nav = {}) {
   const collection = await moduleFor('collection');
   const input = $('#collection-query');
-  if (input?.value && input.value !== collection.currentQuery()) collection.setCollectionQuery(input.value);
-  collection.onChange(() => {
+  collection.onChange(({ push = false } = {}) => {
     if (state.page?.name !== 'collections') return;
-    if (state.page?.address) replaceAddress(state.page.address({ query: collection.currentQuery().trim() }));
+    if (state.page?.address) syncAddress(state.page.address({ query: collection.currentQuery().trim() }), push);
   });
+  const restored = collection.restoreCollectionFilters(Boolean(nav.hasParams || nav.fromHistory));
+  if (!restored && input?.value && input.value !== collection.currentQuery()) collection.setCollectionQuery(input.value);
+  if (state.page?.address) syncAddress(state.page.address({ query: collection.currentQuery().trim() }), false);
+}
+
+async function syncItinerary(nav = {}) {
+  const discover = await moduleFor('discover');
+  discover.onItineraryChange(({ push = false } = {}) => {
+    if (state.page?.name !== 'explore') return;
+    if (state.page?.address) syncAddress(state.page.address(), push);
+  });
+  discover.restoreItinerary(Boolean(nav.hasParams || nav.fromHistory));
 }
 
 /* Every page the site has. A page answers one fixed `path`, or a `prefix`
@@ -130,11 +148,13 @@ const PAGES = [
     name: 'routes', path: '/routes/', view: 'explore', nav: 'routes',
     context: catalogueContext,
     address: ({ query }) => Urls.cataloguePath(query, '/routes/', modules.explore?.filterParams?.()),
-    after: (context, current) => { syncCatalogue(); mountAtlasMap(current); },
+    after: (context, current, nav) => { syncCatalogue(nav); mountAtlasMap(current); },
   },
   {
-    // Where a visitor starts: themes, collections and a few routes. The catalogue is /routes/.
     name: 'explore', path: '/explore/', view: 'discover', nav: 'explore',
+    context: (url) => ({ params: url.searchParams }),
+    address: () => Urls.cataloguePath('', '/explore/', modules.discover?.itineraryParams?.()),
+    after: (context, current, nav) => syncItinerary(nav),
   },
   {
     name: 'route', prefix: '/routes/', view: 'route', nav: 'routes', body: 'route',
@@ -173,7 +193,7 @@ const PAGES = [
     name: 'collections', path: '/collections/', view: 'collection', nav: 'routes',
     context: (url) => ({ indexOnly: true, query: url.searchParams.get('q') || '', params: url.searchParams }),
     address: ({ query }) => Urls.cataloguePath(query, '/collections/', modules.collection?.filterParams?.()),
-    after: () => syncCollections(),
+    after: (context, current, nav) => syncCollections(nav),
   },
   {
     name: 'collection', prefix: '/collections/', view: 'collection', nav: 'routes', body: 'collection',
@@ -490,7 +510,7 @@ function anchorId(hash) {
  * is only tidied in place (a dropped ?stop=1, an added trailing slash).
  * `scrollY` is where the page opens: the top, or where Back left it.
  */
-async function show(url, { push = true, boot = false, scrollY = 0 } = {}) {
+async function show(url, { push = true, boot = false, scrollY = 0, fromHistory = false } = {}) {
   const current = ++generation;
   const match = resolve(url);
   let page = match?.page || NOT_FOUND;
@@ -548,7 +568,7 @@ async function show(url, { push = true, boot = false, scrollY = 0 } = {}) {
     window.__NAARAD_META__ = meta;
     return;
   }
-  page.after?.(context, current);
+  page.after?.(context, current, { hasParams: Boolean(url.search), fromHistory });
 }
 
 /**
@@ -616,7 +636,8 @@ async function mountAtlasMap(current) {
     document.addEventListener('catalogue:filtered', follow);
     document.addEventListener('catalogue:near', near);
     map = { destroy() { document.removeEventListener('catalogue:filtered', follow); document.removeEventListener('catalogue:near', near); atlas.destroy(); } };
-    await syncCatalogue();
+    const explore = await moduleFor('explore');
+    atlas.update(explore.filteredRoutes().map((route) => route.slug));
   } catch (error) {
     console.error('Atlas unavailable', error);
   }
@@ -1162,6 +1183,46 @@ document.addEventListener('click', async (event) => {
     return;
   }
 
+  const itineraryReset = event.target.closest('[data-itinerary-reset]');
+  if (itineraryReset) {
+    (await moduleFor('discover')).resetItinerary();
+    $('#itinerary-time')?.focus();
+    return;
+  }
+
+  const shortlistToggle = event.target.closest('[data-shortlist-toggle]');
+  if (shortlistToggle) {
+    const added = (await moduleFor('discover')).toggleShortlistItem(shortlistToggle.dataset.shortlistToggle);
+    notify(added ? 'Added to shortlist on this device.' : 'Removed from shortlist.');
+    return;
+  }
+
+  const shortlistRemove = event.target.closest('[data-shortlist-remove]');
+  if (shortlistRemove) {
+    (await moduleFor('discover')).removeShortlistItem(shortlistRemove.dataset.shortlistRemove);
+    notify('Removed from shortlist.');
+    return;
+  }
+
+  const shortlistClear = event.target.closest('[data-shortlist-clear]');
+  if (shortlistClear) {
+    (await moduleFor('discover')).clearShortlistItems();
+    notify('Shortlist cleared.');
+    $('#itinerary-time')?.focus();
+    return;
+  }
+
+  const shortlistShare = event.target.closest('[data-shortlist-share]');
+  if (shortlistShare) {
+    const text = (await moduleFor('discover')).shareShortlistText(location.origin);
+    if (!text) return;
+    const result = text.includes('\n') ? await copyLink(text) : await shareLink({ title: 'Naarad route shortlist', url: text });
+    if (result.method === 'cancelled' || result.method === 'native') return;
+    if (result.ok) { flashCopied(shortlistShare); notify('Shortlist links copied.'); }
+    else notify('Could not copy shortlist links.');
+    return;
+  }
+
   const photoButton = event.target.closest('[data-photo-open]');
   if (photoButton) { Lightbox.open(photoButton); return; }
 
@@ -1248,6 +1309,7 @@ document.addEventListener('input', async (event) => {
 document.addEventListener('change', async (event) => {
   await started;
   const target = event.target;
+  if (target.dataset.itinerary) (await moduleFor('discover')).setItineraryFilter(target.dataset.itinerary, target.value);
   if (target.dataset.studio === 'route') {
     const route = await Data.getRoute(target.value);
     Drafts.update({ routeSlug: route?.slug || null, routeName: route?.name || null, stopOrder: route?.stops?.[0]?.order || null });
@@ -1364,7 +1426,7 @@ window.addEventListener('popstate', () => {
   // Back and Forward return to where that entry was left (see pushAddress).
   const saved = history.state?.scrollY;
   if (moved) {
-    navigate(new URL(location.href), { push: false, scrollY: Number.isFinite(saved) ? saved : 0 });
+    navigate(new URL(location.href), { push: false, scrollY: Number.isFinite(saved) ? saved : 0, fromHistory: true });
   } else if (Number.isFinite(saved)) {
     window.scrollTo({ top: saved, left: 0, behavior: 'instant' });       // only the #fragment changed
   } else if (location.hash) {

@@ -78,6 +78,8 @@ export function legacyTarget(url) {
     if (params.get('q')) return cataloguePath(params.get('q')) + hash;
   }
 
+  if (/^\/venue\/?$/.test(path)) return sectionPath('venues') + hash;
+
   const old = path.match(/^\/(route|story)\/([^/]+)\/?$/);
   if (old) {
     let slug;

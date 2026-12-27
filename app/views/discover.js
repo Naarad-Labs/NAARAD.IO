@@ -10,13 +10,88 @@ import { themeTiles } from './explore.js';
 import { strip as collectionStrip } from './collection.js';
 import { cataloguePath, sectionPath } from '../urls.js';
 import * as Seo from '../seo.js';
+import * as Itinerary from '../itinerary.js';
 
 export const stylesheet = '/app/explore.css';
 
+let cachedRoutes = [];
+let itineraryState = { time: 'any', place: 'all', lang: 'any' };
+let notifyChange = null;
+
 const featured = (routes) => [...routes].sort((a, b) => Number(b.hasStops) - Number(a.hasStops)).slice(0, 3);
 
-export async function render() {
+export const itineraryParams = () => Itinerary.toParams(itineraryState);
+export function onItineraryChange(fn) { notifyChange = fn; }
+
+function paintItinerary({ persist = true, push = false } = {}) {
+  if (!cachedRoutes.length) return;
+  if (persist) Itinerary.saveItineraryPrefs(itineraryState);
+  if (typeof document === 'undefined') return;
+  const { matches } = Itinerary.matchItinerary(cachedRoutes, itineraryState);
+  const count = document.querySelector('#itinerary-count');
+  if (count) count.textContent = `${matches.length} ${matches.length === 1 ? 'matching route' : 'matching routes'}`;
+  const results = document.querySelector('#itinerary-results-wrap');
+  if (results) results.innerHTML = Itinerary.renderResults(cachedRoutes, itineraryState);
+  const shortlist = document.querySelector('#itinerary-shortlist');
+  if (shortlist) shortlist.innerHTML = Itinerary.renderShortlist(cachedRoutes);
+  const set = (selector, value) => { const el = document.querySelector(selector); if (el && el.value !== value) el.value = value; };
+  set('[data-itinerary="time"]', itineraryState.time);
+  set('[data-itinerary="place"]', itineraryState.place);
+  set('[data-itinerary="lang"]', itineraryState.lang);
+  const reset = document.querySelector('.itinerary-control-meta [data-itinerary-reset]');
+  if (reset) reset.hidden = Object.keys(itineraryParams()).length === 0;
+  notifyChange?.({ push });
+}
+
+export function setItineraryFilter(name, value) {
+  const next = Itinerary.parseItineraryParams({ ...itineraryState, [name]: value }, cachedRoutes);
+  itineraryState = next;
+  paintItinerary({ persist: true, push: true });
+}
+
+export function resetItinerary() {
+  itineraryState = { time: 'any', place: 'all', lang: 'any' };
+  Itinerary.clearItineraryPrefs();
+  paintItinerary({ persist: false, push: true });
+}
+
+export function restoreItinerary(hasExplicitParams = false) {
+  if (!cachedRoutes.length) return;
+  if (!hasExplicitParams) {
+    const saved = Itinerary.loadItineraryPrefs(cachedRoutes);
+    if (saved && Object.keys(Itinerary.toParams(saved)).length) {
+      itineraryState = saved;
+      paintItinerary({ persist: false, push: false });
+      return;
+    }
+  }
+  paintItinerary({ persist: false, push: false });
+}
+
+export function toggleShortlistItem(slug) {
+  const added = Itinerary.toggleShortlist(slug, cachedRoutes);
+  paintItinerary({ persist: false, push: false });
+  return added;
+}
+
+export function removeShortlistItem(slug) {
+  Itinerary.removeShortlist(slug, cachedRoutes);
+  paintItinerary({ persist: false, push: false });
+}
+
+export function clearShortlistItems() {
+  Itinerary.clearShortlist();
+  paintItinerary({ persist: false, push: false });
+}
+
+export function shareShortlistText(origin) {
+  return Itinerary.shortlistShareText(cachedRoutes, origin);
+}
+
+export async function render(context = {}) {
   const routes = await Data.loadRoutes();
+  cachedRoutes = routes;
+  itineraryState = Itinerary.parseItineraryParams(context?.params, routes);
   const tiles = themeTiles(routes);
   const collections = await collectionStrip();
   return `<div class="discover">
@@ -46,6 +121,8 @@ export async function render() {
         <span class="explore-tile-label">${escapeHtml(tile.theme)}<small>${tile.n} ${tile.n === 1 ? 'route' : 'routes'}</small></span>
       </a>`).join('')}
     </section>` : ''}
+
+    ${Itinerary.renderFinder(routes, itineraryState)}
 
     ${collections}
 

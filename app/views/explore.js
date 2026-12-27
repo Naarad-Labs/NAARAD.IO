@@ -11,6 +11,9 @@ import { loadCollections } from './collection.js';
 import { atlasMarkup } from '../atlas.js';
 import { loadPreviewTiles } from '../previews.js';
 import * as Seo from '../seo.js';
+import { loadPrefs, savePrefs, clearPrefs } from '../filter-prefs.js';
+
+const ROUTES_PREFS_KEY = 'naarad.filters.routes.v1';
 
 const SPORTS = [
   { id: 'all', label: 'All routes' },
@@ -194,8 +197,15 @@ function grid(list) {
   return list.map((route) => routeCard(route)).join('');
 }
 
-export function applyFilters() {
+function persistFilterState() {
+  const prefs = { ...filterParams() };
+  if (query.trim()) prefs.q = query.trim();
+  savePrefs(ROUTES_PREFS_KEY, prefs);
+}
+
+export function applyFilters({ persist = true, push = false } = {}) {
   if (!routes.length) return;
+  if (persist) persistFilterState();
   const list = filteredRoutes();
   if (typeof document === 'undefined') return;
   const target = document.querySelector('#catalogue-grid');
@@ -204,7 +214,7 @@ export function applyFilters() {
   const count = document.querySelector('#catalogue-count');
   if (count) count.textContent = `${list.length} ${list.length === 1 ? 'route' : 'routes'}${origin && sort === 'default' ? ' · nearest first' : ''}`;
   syncControls();
-  notify?.();
+  notify?.({ push });
 }
 
 function syncControls() {
@@ -240,7 +250,7 @@ export function setFilter(name, value) {
   if (name === 'lang') lang = clean === 'any' || (LANGUAGE_NAMES[clean] && routes.some((route) => (route.languages || []).includes(clean))) ? clean : 'any';
   if (name === 'sort') sort = Object.hasOwn(SORTS, clean) ? clean : 'default';
   if (name === 'collection') collection = availableCollections().some((item) => item.slug === clean) ? clean : 'all';
-  applyFilters();
+  applyFilters({ persist: true, push: true });
 }
 
 function reset(name) {
@@ -255,26 +265,58 @@ function reset(name) {
   if (name === 'lang') lang = 'any';
 }
 
-export function clearFilter(name) { reset(name); applyFilters(); }
+export function clearFilter(name) { reset(name); applyFilters({ persist: true, push: true }); }
 
 export function clearAll() {
   for (const [key] of activeFilters()) reset(key);
-  applyFilters();
+  if (sort === 'default') clearPrefs(ROUTES_PREFS_KEY);
+  applyFilters({ persist: sort !== 'default', push: true });
 }
 
-/** main.js passes a function to call after every change (it rewrites the address). */
 export function onChange(fn) { notify = fn; }
 export const currentQuery = () => query;
 
-export function setQuery(value) { query = value; applyFilters(); }
-/** Sort by distance from a position ([lng, lat]) or, with null, back to the catalogue order. */
+export function setQuery(value, { push = false } = {}) { query = String(value || '').slice(0, 120); applyFilters({ persist: true, push }); }
 export function setOrigin(value) {
   origin = value;
-  applyFilters();
+  applyFilters({ persist: false, push: false });
 }
-export function setSport(value) { sport = value; applyFilters(); }
-export function setRegion(value) { region = value; applyFilters(); }
-export function setWithStories(value) { withStories = value; applyFilters(); }
+export function setSport(value) { sport = SPORTS.some((item) => item.id === value) ? value : 'all'; applyFilters({ persist: true, push: true }); }
+export function setRegion(value) { region = routes.some((route) => route.region === value) ? value : 'all'; applyFilters({ persist: true, push: true }); }
+export function setWithStories(value) { withStories = Boolean(value); applyFilters({ persist: true, push: true }); }
+
+export function restoreSavedFilters(hasExplicitParams = false) {
+  if (hasExplicitParams || !routes.length) return false;
+  const saved = loadPrefs(ROUTES_PREFS_KEY);
+  if (!saved) return false;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(saved)) {
+    if (value != null && String(value).trim()) params.set(key, String(value));
+  }
+  const regions = [...new Set(routes.map((route) => route.region).filter(Boolean))].sort();
+  const colList = availableCollections();
+  const raw = (key) => String(params.get(key) || '').trim();
+  const pick = (key, allowed) => { const v = raw(key).toLowerCase(); return allowed.includes(v) ? v : null; };
+  query = raw('q').slice(0, 120);
+  sport = pick('sport', SPORTS.map((item) => item.id)) || 'all';
+  distance = pick('d', Object.keys(DISTANCES)) || 'any';
+  time = pick('t', Object.keys(TIMES)) || 'any';
+  level = pick('lv', Object.keys(LEVELS)) || 'any';
+  sort = pick('sort', Object.keys(SORTS)) || 'default';
+  withStories = ['1', 'true'].includes(raw('stories').toLowerCase());
+  const rawRegion = raw('region').toLocaleLowerCase();
+  region = regions.find((name) => name.toLocaleLowerCase() === rawRegion) || 'all';
+  const rawCol = raw('collection').toLowerCase();
+  collection = colList.find((item) => item.slug === rawCol)?.slug || 'all';
+  lang = pick('lang', audioLanguages()) || 'any';
+  if (!query && !Object.keys(filterParams()).length) return false;
+  if (typeof document !== 'undefined') {
+    const input = document.querySelector('#catalogue-query');
+    if (input) input.value = query;
+  }
+  applyFilters({ persist: false, push: false });
+  return true;
+}
 
 export function setFilters(next) {
   const before = [query, region, collection, withStories].join('|');
@@ -282,7 +324,7 @@ export function setFilters(next) {
   if (next.region != null) region = next.region;
   if (next.collection != null) collection = availableCollections().some((item) => item.slug === next.collection) ? next.collection : 'all';
   if (next.withStories != null) withStories = next.withStories;
-  if ([query, region, collection, withStories].join('|') !== before) applyFilters();
+  if ([query, region, collection, withStories].join('|') !== before) applyFilters({ persist: false, push: false });
 }
 
 export async function render(context = {}) {
