@@ -7,9 +7,10 @@ import { icon } from '../icons.js';
 import * as Data from '../data.js';
 import { routeCard } from './home.js';
 import { routePreview } from '../previews.js';
-import { collectionPath, routePath, cataloguePath } from '../urls.js';
+import { collectionPath, routePath, cataloguePath, pilotExploreUrl, pilotRouteUrl, PILOT_VISITOR_SIGNIN } from '../urls.js';
 import * as Seo from '../seo.js';
 import { loadPrefs, savePrefs, clearPrefs } from '../filter-prefs.js';
+import * as I18n from '../i18n.js';
 
 const COLLECTION_PREFS_KEY = 'naarad.filters.collections.v1';
 
@@ -92,8 +93,8 @@ export async function strip(limit = 5) {
     if (!all.length) return '';
     const cards = await Promise.all(all.map(async (collection) => card(collection, await routesOf(collection))));
     return `<section class="collection-strip" aria-labelledby="collections-title">
-      <div class="section-head"><div><p class="eyebrow eyebrow-mark">Collections</p><h2 class="section-title" id="collections-title">Routes, grouped.</h2></div>
-      <div class="section-head-aside"><a class="text-link" href="/collections/" data-view="collections">All collections ${icon('arrow')}</a></div></div>
+      <div class="section-head"><div><p class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('flt_collections_title', 'Collections'))}</p><h2 class="section-title" id="collections-title"${I18n.contentLangAttr()}>Routes, grouped.</h2></div>
+      <div class="section-head-aside"><a class="text-link" href="/collections/" data-view="collections">${escapeHtml(I18n.t('flt_all_collections_link', 'All collections'))} ${icon('arrow')}</a></div></div>
       <div class="collection-grid">${cards.join('')}</div>
     </section>`;
   } catch { return ''; }
@@ -136,10 +137,12 @@ export function onChange(fn) { indexNotify = fn; }
 
 function renderCards(items) {
   if (!items.length) {
-    return `<div class="empty-state catalogue-empty">${icon('search')}<div><strong>No matching collections</strong><p>No collections match your search or category filter. Reset filters to see every collection.</p><div class="catalogue-empty-actions"><button type="button" class="button button-sm" data-collection-reset>Reset filters</button><a class="text-link" href="/routes/" data-view="routes">Browse all routes ${icon('arrow')}</a></div></div></div>`;
+    return `<div class="empty-state catalogue-empty">${icon('search')}<div><strong>${escapeHtml(I18n.t('flt_no_collections', 'No matching collections'))}</strong><p${I18n.contentLangAttr()}>No collections match your search or category filter. Reset filters to see every collection.</p><div class="catalogue-empty-actions"><button type="button" class="button button-sm" data-collection-reset>${escapeHtml(I18n.t('ctrl_reset_filters', 'Reset filters'))}</button><a class="text-link" href="/routes/" data-view="routes">${escapeHtml(I18n.t('ctrl_browse_all', 'Browse all routes'))} ${icon('arrow')}</a></div></div></div>`;
   }
   return items.map(({ collection, routes }) => card(collection, routes)).join('');
 }
+
+const collectionCountText = (n) => `${n} ${n === 1 ? I18n.t('flt_collections_word_one', 'collection') : I18n.t('flt_collections_word_many', 'collections')}`;
 
 export function applyCollectionFilters({ persist = true, push = false } = {}) {
   if (!indexItems.length) return;
@@ -153,7 +156,7 @@ export function applyCollectionFilters({ persist = true, push = false } = {}) {
   const target = document.querySelector('#collection-grid');
   if (target) target.innerHTML = renderCards(shown);
   const countNode = document.querySelector('#collection-count');
-  if (countNode) countNode.textContent = `${shown.length} ${shown.length === 1 ? 'collection' : 'collections'}`;
+  if (countNode) countNode.textContent = collectionCountText(shown.length);
   const hasFilters = Boolean(indexQuery.trim() || indexCategory !== 'all');
   const reset = document.querySelector('.collection-status-row [data-collection-reset]');
   if (reset) reset.hidden = !hasFilters;
@@ -222,26 +225,28 @@ export async function renderIndex(context = {}) {
   indexCategory = categories.find((name) => name.toLocaleLowerCase() === rawCategory) || 'all';
   const shown = filteredCollections();
   const hasFilters = Boolean(indexQuery || indexCategory !== 'all');
+  const cLang = I18n.contentLangAttr();
   return `<div class="collection-index">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/routes/" data-view="routes">Routes</a>${icon('chevron')}<b aria-current="page">Collections</b></nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/routes/" data-view="routes">${escapeHtml(I18n.t('nav_routes', 'Routes'))}</a>${icon('chevron')}<b aria-current="page">${escapeHtml(I18n.t('flt_collections_title', 'Collections'))}</b></nav>
     <header class="catalogue-hero dither-band" data-dither="sand"><div>
-      <p class="eyebrow eyebrow-mark">Collections</p>
-      <h1 class="display">Routes, grouped.</h1>
-      <p class="lede">Hand-picked sets of routes, each with a short introduction. ${all.length} ${all.length === 1 ? 'collection' : 'collections'} so far.</p>
+      <p class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('flt_collections_title', 'Collections'))}</p>
+      <h1 class="display"${cLang}>Routes, grouped.</h1>
+      <p class="lede"${cLang}>Hand-picked sets of routes, each with a short introduction. ${all.length} ${all.length === 1 ? 'collection' : 'collections'} so far.</p>
+      ${I18n.localeNotice()}
     </div></header>
     <div class="collection-controls">
-      <form class="catalogue-search" role="search" aria-label="Search collections" action="/collections/" data-collection-search>
-        <label class="sr-only" for="collection-query">Search collections</label>
+      <form class="catalogue-search" role="search" aria-label="${escapeHtml(I18n.t('flt_search_collections', 'Search collections'))}" action="/collections/" data-collection-search>
+        <label class="sr-only" for="collection-query">${escapeHtml(I18n.t('flt_search_collections', 'Search collections'))}</label>
         ${icon('search')}
-        <input id="collection-query" type="search" name="q" placeholder="Search collections, places or themes" autocomplete="off" value="${escapeHtml(indexQuery)}">
+        <input id="collection-query" type="search" name="q" placeholder="${escapeHtml(I18n.t('flt_search_collections_ph', 'Search collections, places or themes'))}" autocomplete="off" value="${escapeHtml(indexQuery)}">
       </form>
       ${categories.length > 1 ? `<div class="filter-chips" role="group" aria-label="Filter collections by category">
-        <button type="button" data-collection-category="all" class="${indexCategory === 'all' ? 'is-active' : ''}" aria-pressed="${indexCategory === 'all'}">All</button>
-        ${categories.map((name) => `<button type="button" data-collection-category="${escapeHtml(name)}" class="${indexCategory === name ? 'is-active' : ''}" aria-pressed="${indexCategory === name}">${escapeHtml(name)}</button>`).join('')}
+        <button type="button" data-collection-category="all" class="${indexCategory === 'all' ? 'is-active' : ''}" aria-pressed="${indexCategory === 'all'}">${escapeHtml(I18n.t('flt_all', 'All'))}</button>
+        ${categories.map((name) => `<button type="button" data-collection-category="${escapeHtml(name)}" class="${indexCategory === name ? 'is-active' : ''}" aria-pressed="${indexCategory === name}"${cLang}>${escapeHtml(name)}</button>`).join('')}
       </div>` : ''}
       <div class="collection-status-row">
-        <p class="data-note"><span id="collection-count" role="status">${shown.length} ${shown.length === 1 ? 'collection' : 'collections'}</span></p>
-        <button type="button" class="text-link" data-collection-reset${hasFilters ? '' : ' hidden'}>Reset filters</button>
+        <p class="data-note"><span id="collection-count" role="status">${escapeHtml(collectionCountText(shown.length))}</span></p>
+        <button type="button" class="text-link" data-collection-reset${hasFilters ? '' : ' hidden'}>${escapeHtml(I18n.t('ctrl_reset_filters', 'Reset filters'))}</button>
       </div>
     </div>
     <div id="collection-grid" class="collection-grid">${renderCards(shown)}</div>
@@ -277,47 +282,51 @@ function collectionItinerary(collection, routes) {
     : measured.length
       ? `${Data.formatDuration(totalMin)} measured across ${measured.length} of ${routes.length} routes; ${routes.length - measured.length} not yet measured.`
       : 'Route durations in this collection are not yet measured.';
+  const cLang = I18n.contentLangAttr();
+  const notMeasured = I18n.t('disc_not_measured', Data.NOT_MEASURED);
   return `<section class="collection-itinerary" aria-labelledby="collection-itinerary-title">
     <div class="section-head">
       <div>
-        <p class="eyebrow eyebrow-mark">Ordered stops and times</p>
-        <h2 class="section-title" id="collection-itinerary-title">Routes in this collection</h2>
+        <p class="eyebrow eyebrow-mark"${cLang}>Ordered stops and times</p>
+        <h2 class="section-title" id="collection-itinerary-title"${cLang}>Routes in this collection</h2>
       </div>
-      <div class="section-head-aside"><p>${escapeHtml(durationLine)}</p></div>
+      <div class="section-head-aside"><p${cLang}>${escapeHtml(durationLine)}</p></div>
     </div>
     <ol class="collection-route-list">
       ${routes.map((route, idx) => {
         const href = routePath(route.slug);
-        const duration = Data.formatDuration(route.durationMin) || Data.NOT_MEASURED;
-        const distance = Data.formatDistance(route.distanceM) || Data.NOT_MEASURED;
+        const pilotHref = pilotRouteUrl(route);
+        const duration = Data.formatDuration(route.durationMin) || notMeasured;
+        const distance = Data.formatDistance(route.distanceM) || notMeasured;
         return `<li class="collection-route-item">
           <div class="collection-route-item-head">
             <div>
               <span class="stop-index">${idx + 1}</span>
-              <a href="${href}" data-route="${escapeHtml(route.slug)}"><strong>${escapeHtml(route.name)}</strong></a>
-              <span class="data-note">${escapeHtml(route.location || route.region || 'Location not listed')}</span>
+              <a href="${href}" data-route="${escapeHtml(route.slug)}"${cLang}><strong>${escapeHtml(route.name)}</strong></a>
+              <span class="data-note"${cLang}>${escapeHtml(route.location || route.region || 'Location not listed')}</span>
             </div>
             <div class="collection-route-item-meta">
               <span>${icon('clock')}${escapeHtml(duration)}</span>
               <span>${icon('walk')}${escapeHtml(distance)}</span>
-              <button type="button" class="button button-sm" data-action="copy-link" data-share-url="${escapeHtml(href)}">${icon('link')} <span>Copy link</span></button>
+              <button type="button" class="button button-sm" data-action="copy-link" data-share-url="${escapeHtml(href)}">${icon('link')} <span>${escapeHtml(I18n.t('ctrl_copy_link', 'Copy link'))}</span></button>
+              <a class="text-link" href="${escapeHtml(pilotHref)}">${escapeHtml(I18n.t('ctrl_open_app', 'Open visitor app'))} ${icon('arrow')}</a>
             </div>
           </div>
-          ${route.stops?.length ? `<ol class="collection-stop-preview" aria-label="Ordered stops for ${escapeHtml(route.name)}">
+          ${route.stops?.length ? `<ol class="collection-stop-preview" aria-label="Ordered stops for ${escapeHtml(route.name)}"${cLang}>
             ${route.stops.map((stop) => `<li><a href="${routePath(route.slug, stop.order === route.stops[0].order ? null : stop.order)}">${stop.order}. ${escapeHtml(stop.name)}</a></li>`).join('')}
-          </ol>` : '<p class="data-note">Ordered stops are not yet published for this route.</p>'}
+          </ol>` : `<p class="data-note"${cLang}>Ordered stops are not yet published for this route.</p>`}
         </li>`;
       }).join('')}
     </ol>
   </section>
   <section class="collection-access" aria-labelledby="collection-access-title">
-    <h2 id="collection-access-title" class="eyebrow eyebrow-mark">Access and offline use</h2>
-    <p>Every route in this collection opens free in your browser without signing in. Check each route page for surface notes and local site hours; step-free accessibility has not been surveyed across routes.</p>
-    <p class="data-note">Opening a route online caches its page and written text for offline reading and device read-aloud. Interactive map tiles require a live connection, and downloadable offline audio bundles are not part of this release.</p>
+    <h2 id="collection-access-title" class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('access_eyebrow', 'Access and offline use'))}</h2>
+    <p${cLang}>Every route in this collection opens free in your browser without signing in. Check each route page for surface notes and local site hours; step-free accessibility has not been surveyed across routes.</p>
+    <p class="data-note"${cLang}>Opening a route online caches its page and written text for offline reading and device read-aloud. Interactive map tiles require a live connection, and downloadable offline audio bundles are not part of this release.</p>
     <div class="portal-card-actions">
-      <a class="button button-primary button-sm" href="https://app.naarad.io/explore/">Open visitor app ${icon('arrow')}</a>
-      <a class="button button-sm" href="${cataloguePath('', '/routes/', { collection: collection.slug })}" data-view="routes">Filter collection on map ${icon('arrow')}</a>
-      <a class="text-link" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a>
+      <a class="button button-primary button-sm" href="${escapeHtml(pilotExploreUrl())}">${escapeHtml(I18n.t('ctrl_open_app', 'Open visitor app'))} ${icon('arrow')}</a>
+      <a class="button button-sm" href="${cataloguePath('', '/routes/', { collection: collection.slug })}" data-view="routes">${escapeHtml(I18n.t('flt_filter_col_map', 'Filter collection on map'))} ${icon('arrow')}</a>
+      <a class="text-link" href="${PILOT_VISITOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))} ${icon('arrow')}</a>
     </div>
   </section>`;
 }
@@ -325,18 +334,20 @@ function collectionItinerary(collection, routes) {
 export async function render({ collection }) {
   const routes = await routesOf(collection);
   const [first, ...more] = collection.intro || [];
+  const cLang = I18n.contentLangAttr();
   return `<article class="collection-page" data-collection="${escapeHtml(collection.slug)}">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/routes/" data-view="routes">Routes</a>${icon('chevron')}<a href="/collections/" data-view="collections">Collections</a>${icon('chevron')}<b aria-current="page">${escapeHtml(collection.title)}</b></nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/routes/" data-view="routes">${escapeHtml(I18n.t('nav_routes', 'Routes'))}</a>${icon('chevron')}<a href="/collections/" data-view="collections">${escapeHtml(I18n.t('flt_collections_title', 'Collections'))}</a>${icon('chevron')}<b aria-current="page"${cLang}>${escapeHtml(collection.title)}</b></nav>
     ${mosaic(collection, routes)}
     <header class="catalogue-hero dither-band" data-dither="sand"><div>
-      <p class="eyebrow eyebrow-mark">${escapeHtml(collection.category)} collection · ${count(routes.length)}</p>
-      <h1 class="display">${escapeHtml(collection.title)}</h1>
-      <p class="lede">${escapeHtml(collection.standfirst)}</p>
-      <p class="data-note">Curated by ${escapeHtml(collection.curator)}</p>
+      <p class="eyebrow eyebrow-mark"${cLang}>${escapeHtml(collection.category)} collection · ${count(routes.length)}</p>
+      <h1 class="display"${cLang}>${escapeHtml(collection.title)}</h1>
+      <p class="lede"${cLang}>${escapeHtml(collection.standfirst)}</p>
+      <p class="data-note"${cLang}>Curated by ${escapeHtml(collection.curator)}</p>
+      ${I18n.localeNotice()}
     </div></header>
-    <div class="collection-intro">
+    <div class="collection-intro"${cLang}>
       <p>${escapeHtml(first || '')}</p>
-      ${more.length ? `<details><summary class="text-link">Read more</summary>${more.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}</details>` : ''}
+      ${more.length ? `<details><summary class="text-link">${escapeHtml(I18n.t('flt_read_more', 'Read more'))}</summary>${more.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}</details>` : ''}
     </div>
     <section aria-label="Routes in this collection">${routes.length ? `<div class="route-card-grid">${routes.map((route) => routeCard(route)).join('')}</div>` : '<p class="catalogue-empty">None of this collection\'s routes are published yet.</p>'}</section>
     ${collectionItinerary(collection, routes)}

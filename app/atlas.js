@@ -10,6 +10,7 @@ let mapTools = null;
 const tools = () => { mapTools ||= import('./map.js').catch((error) => { mapTools = null; throw error; }); return mapTools; };
 import { escapeHtml, picture, getPhoto } from './media.js';
 import { routePath } from './urls.js';
+import * as I18n from './i18n.js';
 
 const EARTH_RADIUS_KM = 6371;
 const radians = (degrees) => (degrees * Math.PI) / 180;
@@ -78,10 +79,10 @@ export function sliderMarkup(routes) {
 const section = (routes, search = '') => `<section class="atlas" id="atlas" aria-labelledby="atlas-title">
   <div class="atlas-head">
     ${search}
-    <h2 id="atlas-title" class="eyebrow eyebrow-mark">Every route on the map</h2>
-    <a class="text-link" href="#catalogue-grid">Skip the map</a>
-    <a class="text-link" href="#catalogue-filters">Filters</a>
-    <button type="button" class="button button-sm" data-atlas-near>Routes near me</button>
+    <h2 id="atlas-title" class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('atlas_title', 'Every route on the map'))}</h2>
+    <a class="text-link" href="#catalogue-grid">${escapeHtml(I18n.t('atlas_skip', 'Skip the map'))}</a>
+    <a class="text-link" href="#catalogue-filters">${escapeHtml(I18n.t('ctrl_filter', 'Filters'))}</a>
+    <button type="button" class="button button-sm" data-atlas-near>${escapeHtml(I18n.t('atlas_near', 'Routes near me'))}</button>
   </div>
   <div class="atlas-map nr-map-host" data-atlas-map role="region" aria-label="Map of all routes. The same routes are listed below."></div>
   ${sliderMarkup(routes)}
@@ -201,7 +202,7 @@ export async function mountAtlas(routes, { before = '.catalogue-body', isCurrent
         state.you?.remove();
         state.you = L.circleMarker([from.lat, from.lng], {
           radius: 8, color: token('--white', '#fff'), weight: 3, fillColor: token('--ink', '#12294a'), fillOpacity: 1,
-        }).addTo(state.map).bindPopup('You are here');
+        }).addTo(state.map).bindPopup(escapeHtml(I18n.t('atlas_you', 'You are here')));
         const bounds = L.latLngBounds([[from.lat, from.lng], ...closest.map(({ route }) => [Number(route.startLat), Number(route.startLng)])]);
         state.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
       }
@@ -214,12 +215,12 @@ export async function mountAtlas(routes, { before = '.catalogue-body', isCurrent
   // A message over the map with a button to try again: the map's code, its tiles or a bad signal can each fail on a phone.
   const problem = (message, retry) => {
     container.querySelector('.map-unavailable')?.remove();
-    container.insertAdjacentHTML('beforeend', `<div class="map-unavailable" role="status"><p>${message}</p><button type="button" class="button button-sm" data-atlas-retry>Try again</button></div>`);
+    container.insertAdjacentHTML('beforeend', `<div class="map-unavailable" role="status"><p>${message}</p><button type="button" class="button button-sm" data-atlas-retry>${escapeHtml(I18n.t('err_try_again', 'Try again'))}</button></div>`);
     container.querySelector('[data-atlas-retry]').addEventListener('click', retry);
   };
   const draw = async () => {
     if (state.destroyed) return;
-    container.innerHTML = '<p class="map-loading" role="status">Loading the map…</p>';
+    container.innerHTML = `<p class="map-loading" role="status">${escapeHtml(I18n.t('atlas_loading', 'Loading the map…'))}</p>`;
     try {
       const { loadMapCss, loadLeaflet, token, STREET_URL, STREET_ATTRIBUTION } = await tools();
       const [, L] = await Promise.all([loadMapCss(), loadLeaflet()]);
@@ -247,7 +248,7 @@ export async function mountAtlas(routes, { before = '.catalogue-body', isCurrent
           title: route.name, alt: route.name,
         });
         marker.bindPopup(`<strong>${escapeHtml(route.name)}</strong><br>${escapeHtml(route.location || route.region || 'India')}`
-          + `<br><a href="${routePath(route.slug)}">View route</a>`);
+          + `<br><a href="${routePath(route.slug)}">${escapeHtml(I18n.t('ctrl_view_route', 'View route'))}</a>`);
         marker.on('add', () => marker.getElement()?.setAttribute('aria-label', route.name));
         marker.on('click', () => {
           const card = slider?.querySelector(`[data-slug="${CSS.escape(route.slug)}"]`);

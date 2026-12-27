@@ -55,6 +55,17 @@ export function formatDifficulty(value) {
   return value ? titleCase(value) : null;
 }
 
+export function publishedLanguages(route) {
+  if (!route?.hasStops) return [];
+  const list = Array.isArray(route.languages) ? route.languages : [];
+  return list.includes('en') ? ['en'] : [];
+}
+
+export function plannedLanguages(route) {
+  const published = new Set(publishedLanguages(route));
+  return (Array.isArray(route?.languages) ? route.languages : []).filter((code) => !published.has(code));
+}
+
 /** A short description of the terrain, derived from the real profile. */
 export function terrainLabel(route) {
   const samples = route.elevation?.samples;

@@ -174,7 +174,7 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus { outl
 /* ── Header ────────────────────────────────────────────────────── */
 .site-header {
   position: sticky; top: 0; z-index: 900; display: grid; align-items: center;
-  grid-template-columns: auto 1fr auto auto auto; gap: 22px;
+  grid-template-columns: auto 1fr auto auto auto; gap: 18px;
   padding: 11px max(clamp(16px, 2.4vw, 34px), env(safe-area-inset-right)) 11px max(clamp(16px, 2.4vw, 34px), env(safe-area-inset-left)); min-height: var(--header-h);
   background: rgba(248, 243, 233, .93); backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
@@ -196,6 +196,11 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus { outl
 .header-search:focus-within { outline: 3px solid var(--orange-bright); outline-offset: 3px; }
 .header-search button { display: grid; place-items: center; color: var(--ink-soft); }
 .header-cta { height: 44px; }
+.locale-select {
+  height: 40px; padding: 0 10px; border: 1px solid var(--field-edge); border-radius: 999px;
+  background: var(--paper-bright); color: var(--ink); font-size: var(--text-xs); font-weight: 600;
+}
+.locale-note { margin-top: 10px; }
 .header-avatar { display: flex; align-items: center; gap: 9px; font-size: var(--text-sm); font-weight: 600; }
 .header-avatar .avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: var(--white); font-weight: 700; }
 .menu-toggle { display: none; }
@@ -368,13 +373,15 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus { outl
 
 /* ── Responsive shell ──────────────────────────────────────────── */
 @media (max-width: 1240px) {
-  .site-header { gap: 14px; }
-  .header-search { width: 170px; }
-  .primary-nav { gap: 12px; }
+  .site-header { gap: 10px; }
+  .header-search { width: min(160px, 14vw); }
+  .primary-nav { gap: 10px; }
+  .header-cta { padding: 0 14px; }
 }
 @media (max-width: 1023px) {
   :root { --header-h: 66px; }
-  .site-header { grid-template-columns: auto 1fr auto; gap: 12px; }
+  .site-header { grid-template-columns: auto 1fr auto; gap: 10px; }
+  .locale-select { justify-self: end; min-height: 44px; }
   .primary-nav {
     position: absolute; top: 100%; left: 0; right: 0; display: none; flex-direction: column; gap: 0;
     padding: 8px 20px 18px; background: var(--paper-bright); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-md);

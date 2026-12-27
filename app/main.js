@@ -32,6 +32,7 @@ import { downloadGpx } from './gpx.js';
 import './elevation-cursor.js';
 import * as Urls from './urls.js';
 import { publicShareUrl, shareLink, copyLink } from './share.js';
+import * as I18n from './i18n.js';
 import { SITE_NAME, CARD_WIDTH, CARD_HEIGHT, cardPath } from './seo.js';
 import * as MediaLibrary from './views/media-library.js';
 import * as Moderation from './views/moderation.js';
@@ -128,6 +129,66 @@ async function syncItinerary(nav = {}) {
   discover.restoreItinerary(Boolean(nav.hasParams || nav.fromHistory));
 }
 
+async function syncVenueChecklist() {
+  const info = await moduleFor('info');
+  const checks = info.readChecklist();
+  $$('[data-venue-check]').forEach((box) => { box.checked = Boolean(checks[box.dataset.venueCheck]); });
+  const progress = $('#venue-checklist-progress');
+  if (progress) progress.textContent = info.checklistProgressText(checks);
+  const reset = $('[data-venue-check-reset]');
+  if (reset) reset.hidden = !Object.values(checks).some(Boolean);
+}
+
+function applyShellLocale() {
+  const locale = I18n.getLocale();
+  document.documentElement.lang = locale;
+  const picker = $('#site-locale');
+  if (picker) {
+    picker.value = locale;
+    picker.setAttribute('aria-label', I18n.t('nav_lang', 'Interface language'));
+  }
+  const navLabels = {
+    explore: ['nav_explore', 'Explore'],
+    routes: ['nav_routes', 'Routes'],
+    stories: ['nav_stories', 'Stories'],
+    creators: ['nav_creators', 'Creators'],
+    venues: ['nav_venues', 'Venues'],
+    journey: ['nav_journey', 'My Journey'],
+    about: ['nav_about', 'About'],
+  };
+  for (const [view, [key, fallback]] of Object.entries(navLabels)) {
+    const label = I18n.t(key, fallback);
+    $$(`#primary-nav [data-view="${view}"], .site-footer nav [data-view="${view}"]`).forEach((link) => { link.textContent = label; });
+  }
+  const skip = $('.skip-link');
+  if (skip) skip.textContent = I18n.t('nav_skip', 'Skip to content');
+  const homeBrand = $('#nav-home');
+  if (homeBrand) homeBrand.setAttribute('aria-label', I18n.t('nav_home_aria', 'Naarad home'));
+  const footerBrand = $('.footer-brand');
+  if (footerBrand) footerBrand.setAttribute('aria-label', I18n.t('nav_home_aria', 'Naarad home'));
+  const primaryNav = $('#primary-nav');
+  if (primaryNav) primaryNav.setAttribute('aria-label', I18n.t('nav_main_aria', 'Main navigation'));
+  const footerNav = $('.site-footer nav');
+  if (footerNav) footerNav.setAttribute('aria-label', I18n.t('nav_footer_aria', 'Footer navigation'));
+  const searchForm = $('.header-search');
+  if (searchForm) searchForm.setAttribute('aria-label', I18n.t('nav_search_aria', 'Site search'));
+  const search = $('#route-search');
+  if (search) search.placeholder = I18n.t('nav_search_ph', 'Search places, routes, stories…');
+  const searchLabel = $('label[for="route-search"]');
+  if (searchLabel) searchLabel.textContent = I18n.t('nav_search_ph', 'Search places, routes and stories');
+  const searchBtn = $('.header-search button[type="submit"]');
+  if (searchBtn) searchBtn.setAttribute('aria-label', I18n.t('nav_search', 'Search'));
+  const menu = $('.menu-toggle');
+  if (menu) menu.setAttribute('aria-label', I18n.t('nav_menu', 'Menu'));
+  const cta = $('.header-cta');
+  if (cta) {
+    const svg = cta.querySelector('svg');
+    cta.textContent = `${I18n.t('nav_start', 'Start Exploring')} `;
+    if (svg) cta.append(svg);
+  }
+  Audio.refreshLocale();
+}
+
 /* Every page the site has. A page answers one fixed `path`, or a `prefix`
  * under which /<prefix><slug>/ names one item. `view` is the module that
  * draws it (moduleFor) and `nav` the header link it lights. Optional hooks:
@@ -162,7 +223,7 @@ const PAGES = [
       const route = await Data.getRoute(slug);
       if (!route) return null;
       const asked = Number(url.searchParams.get('stop')) || null;
-      return { route, stop: Data.getStop(route, asked)?.order || route.stops[0]?.order || null };
+      return { route, stop: Data.getStop(route, asked)?.order || route.stops[0]?.order || null, from: url.searchParams.get('from') || null };
     },
     async list() {
       const routes = await Data.loadRoutes();
@@ -213,6 +274,7 @@ const PAGES = [
   {
     name: 'venues', path: '/venues/', view: 'info', nav: 'venues',
     context: () => ({ view: 'venues' }),
+    after: () => syncVenueChecklist(),
   },
   { name: 'journey', path: '/journey/', view: 'journey', nav: 'journey' },
   {
@@ -409,8 +471,8 @@ function showError(message) {
   shell.innerHTML = `<section class="load-error">
     <p class="eyebrow eyebrow-mark">The atlas is resting</p>
     <h1 class="display">${escapeHtml(message)}</h1>
-    <p class="lede">Check your connection and try again.</p>
-    <button class="button button-primary" type="button" id="retry-load">Try again</button>
+    <p class="lede">${escapeHtml(I18n.t('err_offline_retry', 'Check your connection and try again.'))}</p>
+    <button class="button button-primary" type="button" id="retry-load">${escapeHtml(I18n.t('err_try_again', 'Try again'))}</button>
   </section>`;
   $('#retry-load')?.addEventListener('click', () => location.reload());
 }
@@ -657,7 +719,7 @@ function showMapLayer(layer) {
   if (!button) return;
   button.setAttribute('aria-pressed', String(layer === 'satellite'));
   const label = button.querySelector('span');
-  if (label) label.textContent = layer === 'satellite' ? 'Satellite' : 'Street';
+  if (label) label.textContent = layer === 'satellite' ? I18n.t('map_satellite', 'Satellite') : I18n.t('map_street', 'Street');
 }
 
 async function mountMap(route, current) {
@@ -736,6 +798,8 @@ async function selectStop(order) {
   if (status) status.textContent = `Stop ${stop.order} of ${state.route.stops.length}: ${stop.name}`;
   const nextAddress = state.page.address({ route: state.route, stop: stop.order });
   $$('.route-bar-actions [data-share-url]').forEach((node) => { node.dataset.shareUrl = nextAddress; });
+  const pilotLink = $('[data-pilot-route-link]') || $('.route-access a[href^="https://app.naarad.io/routes/"]');
+  if (pilotLink) pilotLink.href = Urls.pilotRouteUrl(state.route, { stop: stop.order });
   replaceAddress(nextAddress);
 }
 
@@ -769,7 +833,7 @@ function walkButton(on) {
   if (!button) return;
   button.setAttribute('aria-pressed', String(on));
   const label = $('span', button);
-  if (label) label.textContent = on ? 'Stop walking' : 'Walk';
+  if (label) label.textContent = on ? I18n.t('map_stop_walking', 'Stop walking') : I18n.t('map_walk', 'Walk');
 }
 
 function stopWalking(message) {
@@ -807,7 +871,7 @@ async function toggleWalking() {
 function listen(order) {
   if (!state.route?.stops?.length) return false;
   if (!Audio.readAloudAvailable && !state.route.stops.some((stop) => stop.audio)) {
-    notify('This browser cannot read stories aloud. You can still read each stop below.');
+    notify(I18n.t('err_no_read_aloud', 'This browser cannot read stories aloud. You can still read each stop below.'));
     return false;
   }
   const queue = stopQueue(state.route);
@@ -858,7 +922,7 @@ function flashCopied(button) {
   if (!label) return;
   const prev = button.dataset.copyLabel || label.textContent;
   button.dataset.copyLabel = prev;
-  label.textContent = 'Copied';
+  label.textContent = I18n.t('ctrl_copied', 'Copied');
   clearTimeout(button._copyTimer);
   button._copyTimer = setTimeout(() => { label.textContent = prev; }, 2200);
 }
@@ -867,15 +931,15 @@ async function share(title, trigger) {
   const url = shareUrlFor(trigger);
   const result = await shareLink({ title, url });
   if (result.method === 'cancelled' || result.method === 'native') return;
-  if (result.ok) { flashCopied(trigger); notify('Link copied.'); }
-  else notify('Could not copy the link.');
+  if (result.ok) { flashCopied(trigger); notify(I18n.t('err_copy_ok', 'Link copied.')); }
+  else notify(I18n.t('err_copy_fail', 'Could not copy the link.'));
 }
 
 async function copy(trigger) {
   const url = shareUrlFor(trigger);
   const result = await copyLink(url);
-  if (result.ok) { flashCopied(trigger); notify('Link copied.'); }
-  else notify('Could not copy the link.');
+  if (result.ok) { flashCopied(trigger); notify(I18n.t('err_copy_ok', 'Link copied.')); }
+  else notify(I18n.t('err_copy_fail', 'Could not copy the link.'));
 }
 
 function toggleSave(button) {
@@ -884,7 +948,7 @@ function toggleSave(button) {
   button.classList.toggle('is-saved', saved);
   button.setAttribute('aria-pressed', String(saved));
   const label = button.querySelector('span');
-  if (label) label.textContent = saved ? 'Saved' : 'Save';
+  if (label) label.textContent = saved ? I18n.t('ctrl_saved', 'Saved') : I18n.t('ctrl_save', 'Save');
   notify(saved ? `${state.route.name} saved to My Journey.` : 'Removed from My Journey.');
 }
 
@@ -1058,7 +1122,7 @@ document.addEventListener('click', async (event) => {
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (action === 'listen-all' && state.route) { Audio.play(stopQueue(state.route), 0); return; }
   if (action === 'listen-story') { await listenStory(); return; }
-  if (action === 'gpx') { if (!downloadGpx(state.route)) notify('This route has no line to export yet.'); return; }
+  if (action === 'gpx') { if (!downloadGpx(state.route)) notify(I18n.t('err_no_line', 'This route has no line to export yet.')); return; }
   if (action === 'print') { window.print(); return; }
   if (action === 'share') { await share(state.route?.name || state.story?.title || 'Naarad', event.target.closest('[data-action="share"]')); return; }
   if (action === 'copy-link') { await copy(event.target.closest('[data-action="copy-link"]')); return; }
@@ -1085,7 +1149,7 @@ document.addEventListener('click', async (event) => {
     if (walked) Journey.completeWalk(state.route); else Journey.removeWalk(state.route.slug);
     button.setAttribute('aria-pressed', String(walked));
     const label = button.querySelector('span');
-    if (label) label.textContent = walked ? 'Marked as walked · undo' : 'Mark as walked';
+    if (label) label.textContent = walked ? I18n.t('ctrl_walked_undo', 'Marked as walked · undo') : I18n.t('ctrl_walked', 'Mark as walked');
     notify(walked ? `${state.route.name} marked as walked. It is in My Journey.` : `${state.route.name} is no longer marked as walked.`);
     return;
   }
@@ -1193,21 +1257,21 @@ document.addEventListener('click', async (event) => {
   const shortlistToggle = event.target.closest('[data-shortlist-toggle]');
   if (shortlistToggle) {
     const added = (await moduleFor('discover')).toggleShortlistItem(shortlistToggle.dataset.shortlistToggle);
-    notify(added ? 'Added to shortlist on this device.' : 'Removed from shortlist.');
+    notify(added ? I18n.t('err_shortlist_added', 'Added to shortlist on this device.') : I18n.t('err_shortlist_removed', 'Removed from shortlist.'));
     return;
   }
 
   const shortlistRemove = event.target.closest('[data-shortlist-remove]');
   if (shortlistRemove) {
     (await moduleFor('discover')).removeShortlistItem(shortlistRemove.dataset.shortlistRemove);
-    notify('Removed from shortlist.');
+    notify(I18n.t('err_shortlist_removed', 'Removed from shortlist.'));
     return;
   }
 
   const shortlistClear = event.target.closest('[data-shortlist-clear]');
   if (shortlistClear) {
     (await moduleFor('discover')).clearShortlistItems();
-    notify('Shortlist cleared.');
+    notify(I18n.t('err_shortlist_cleared', 'Shortlist cleared.'));
     $('#itinerary-time')?.focus();
     return;
   }
@@ -1218,8 +1282,16 @@ document.addEventListener('click', async (event) => {
     if (!text) return;
     const result = text.includes('\n') ? await copyLink(text) : await shareLink({ title: 'Naarad route shortlist', url: text });
     if (result.method === 'cancelled' || result.method === 'native') return;
-    if (result.ok) { flashCopied(shortlistShare); notify('Shortlist links copied.'); }
-    else notify('Could not copy shortlist links.');
+    if (result.ok) { flashCopied(shortlistShare); notify(I18n.t('err_shortlist_copied', 'Shortlist links copied.')); }
+    else notify(I18n.t('err_shortlist_copy_fail', 'Could not copy shortlist links.'));
+    return;
+  }
+
+  const venueReset = event.target.closest('[data-venue-check-reset]');
+  if (venueReset) {
+    (await moduleFor('info')).resetChecklist();
+    await syncVenueChecklist();
+    $('[data-venue-check]')?.focus();
     return;
   }
 
@@ -1266,6 +1338,7 @@ document.addEventListener('focusin', async (event) => {
   if (event.target.id === 'catalogue-query') (await moduleFor('explore')).addRecentSuggestions();
 });
 document.addEventListener('change', async (event) => {
+  await started;
   const filter = event.target.dataset?.filter;
   if (filter) (await moduleFor('explore')).setFilter(filter, event.target.value);
   if (event.target.id === 'catalogue-query') (await moduleFor('explore')).rememberSearch(event.target.value);
@@ -1309,6 +1382,17 @@ document.addEventListener('input', async (event) => {
 document.addEventListener('change', async (event) => {
   await started;
   const target = event.target;
+  if (target.hasAttribute('data-ui-locale')) {
+    await I18n.setLocale(target.value);
+    applyShellLocale();
+    await show(new URL(location.href), { push: false, scrollY: window.scrollY, fromHistory: true });
+    return;
+  }
+  if (target.dataset.venueCheck) {
+    (await moduleFor('info')).toggleChecklistStep(target.dataset.venueCheck, target.checked);
+    await syncVenueChecklist();
+    return;
+  }
   if (target.dataset.itinerary) (await moduleFor('discover')).setItineraryFilter(target.dataset.itinerary, target.value);
   if (target.dataset.studio === 'route') {
     const route = await Data.getRoute(target.value);
@@ -1456,7 +1540,13 @@ async function boot() {
   const settle = Boolean(shell.dataset.prerendered);
   await loadMedia();
   await Data.loadRoutes();
-  if (!PRERENDER) await Promise.all([Journey.ready(), Drafts.ready()]);
+  if (!PRERENDER) {
+    await Promise.all([Journey.ready(), Drafts.ready()]);
+    if (I18n.getLocale() !== 'en') {
+      await I18n.loadLocales();
+      applyShellLocale();
+    }
+  }
   await show(new URL(location.href), { push: false, boot: true });
   if (!PRERENDER) {
     Motion.start({ settle });
@@ -1473,8 +1563,8 @@ started = boot().catch((error) => {
   console.error('Naarad could not start', error);
   // A pre-rendered page that is still on screen is a good page; only what
   // needed script is missing. Keep it, and let the visitor retry.
-  if (shell.dataset.prerendered) notify('Part of this page could not load. Reload to try again.');
-  else showError('Routes could not be loaded.');
+  if (shell.dataset.prerendered) notify(I18n.t('err_partial_load', 'Part of this page could not load. Reload to try again.'));
+  else showError(I18n.t('err_load_routes', 'Routes could not be loaded.'));
 });
 await started;
 

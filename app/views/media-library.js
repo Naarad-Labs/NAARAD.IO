@@ -9,6 +9,8 @@ import { icon } from '../icons.js';
 import * as Drafts from '../studio-store.js';
 import * as Account from '../account.js';
 import * as Seo from '../seo.js';
+import { PILOT_CREATOR_SIGNIN } from '../urls.js';
+import * as I18n from '../i18n.js';
 
 const NAV = [
   { id: 'create', label: 'Create stories', icon: 'mic' },
@@ -38,7 +40,7 @@ function sidebar(active = 'media') {
 }
 
 function portalEntry() {
-  return `<div class="empty-state">${icon('users')}<div><strong>Creator Studio sign-in</strong><p>Sign in on the Naarad app to submit stories for review. Draft media listed here stays in this browser.</p><a class="button button-sm" href="https://app.naarad.io/creators/?accounts=on">Sign in to Creator Studio ${icon('arrow')}</a></div></div>`;
+  return `<div class="empty-state">${icon('users')}<div><strong>${escapeHtml(I18n.t('ctrl_creator_signin', 'Creator Studio sign-in'))}</strong><p${I18n.contentLangAttr()}>Sign in on the Naarad app to submit stories for review. Draft media listed here stays in this browser.</p><a class="button button-sm" href="${PILOT_CREATOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_studio_signin_alt', 'Sign in to Creator Studio'))} ${icon('arrow')}</a></div></div>`;
 }
 
 export function render() {

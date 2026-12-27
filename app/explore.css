@@ -154,6 +154,7 @@
 .itinerary-results { display: grid; gap: 12px; margin-top: 12px; }
 .itinerary-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
 .itinerary-item-copy { min-width: 0; flex: 1 1 280px; }
+.itinerary-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .itinerary-item-title { font-family: var(--serif); font-size: 19px; font-weight: 700; color: var(--ink); }
 @media (hover: hover) { .itinerary-item-title:hover { color: var(--orange-text); text-decoration: underline; text-underline-offset: 4px; } }
 .itinerary-item-facts { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; font-size: var(--text-xs); color: var(--ink-soft); }

@@ -12,9 +12,10 @@ import { routePreview, elevationProfile } from '../previews.js';
 import { elevationSamples } from '../elevation-model.js';
 import * as Journey from '../journey-store.js';
 import * as Offline from '../offline-bundles.js';
-import { routePath, sectionPath, absoluteUrl } from '../urls.js';
+import { ORIGIN, routePath, sectionPath, absoluteUrl, pilotRouteUrl, routeStatus, safeReturnPath, PILOT_VISITOR_SIGNIN, PILOT_CREATOR_SIGNIN } from '../urls.js';
 import * as Seo from '../seo.js';
 import { routeDrawPath } from '../route-draw.js';
+import * as I18n from '../i18n.js';
 
 const HERO_SIZES = '(max-width: 1023px) 100vw, 56vw';
 
@@ -28,34 +29,55 @@ const TABS = [
   { id: 'map', label: 'Map', icon: 'map' },
 ];
 
-/* Behind the offline-bundles flag. The words say what a bundle leaves out. */
 function offlineState(route) {
   const entry = Journey.getDownloads().find((item) => item.slug === route.slug);
   return entry
-    ? { value: 'Saved offline', label: `${entry.sizeLabel} · tap to remove`, state: 'saved' }
-    : { value: 'Download for offline', label: 'Page, text and photos. No map tiles or audio.', state: 'idle' };
+    ? { value: I18n.t('route_offline_saved', 'Saved offline'), label: `${entry.sizeLabel} · tap to remove`, state: 'saved' }
+    : { value: I18n.t('route_offline_dl', 'Download for offline'), label: 'Page, text and photos. No map tiles or audio.', state: 'idle' };
 }
 
-/* A measurement a catalogue row does not have yet is said to be missing, in the
-   place it would have been, rather than left out as if the route had none. */
 function measured(name, route, raw, shown, label) {
-  if (Data.isUnmeasured(route, raw)) return { icon: name, value: Data.NOT_MEASURED, label, muted: true };
+  if (Data.isUnmeasured(route, raw)) return { icon: name, value: I18n.t('disc_not_measured', Data.NOT_MEASURED), label, muted: true };
   return { icon: name, value: shown, label: '' };
 }
 
+function difficultyText(value) {
+  const clean = String(value || '').toLowerCase();
+  if (clean === 'easy') return I18n.t('flt_easy', 'Easy');
+  if (clean === 'moderate') return I18n.t('flt_moderate', 'Moderate');
+  if (clean === 'hard') return I18n.t('flt_hard', 'Hard');
+  return Data.formatDifficulty(value);
+}
+
 function factRow(route) {
+  const publishedLangs = Data.publishedLanguages(route);
+  const plannedLangs = Data.plannedLanguages(route);
+  const languageFact = publishedLangs.length
+    ? {
+      icon: 'globe',
+      value: publishedLangs.map((code) => I18n.languageName(code)).join(', '),
+      label: plannedLangs.length
+        ? `${I18n.t('lang_planned_label', 'Planned')}: ${plannedLangs.map((code) => I18n.languageName(code)).join(', ')}`
+        : I18n.t('lang_stories_published', 'Published stories'),
+    }
+    : {
+      icon: 'globe',
+      value: I18n.t('disc_stops_unpub', 'Stops not published'),
+      label: I18n.t('lang_none_published', 'No story language published yet'),
+      muted: true,
+    };
+
   const facts = [
     { icon: 'pin', value: route.location || 'India', label: '' },
-    measured('clock', route, route.durationMin, Data.formatDuration(route.durationMin), 'Duration'),
-    measured('walk', route, route.distanceM, Data.formatDistance(route.distanceM), 'Distance'),
-    { icon: 'flag', value: route.stopCount ? `${route.stopCount} stops` : null, label: '' },
-    { icon: 'gauge', value: Data.formatDifficulty(route.difficulty), label: 'Difficulty' },
-    { icon: 'terrain', value: Data.terrainLabel(route), label: 'Terrain' },
+    measured('clock', route, route.durationMin, Data.formatDuration(route.durationMin), I18n.t('route_duration', 'Duration')),
+    measured('walk', route, route.distanceM, Data.formatDistance(route.distanceM), I18n.t('flt_distance', 'Distance')),
+    { icon: 'flag', value: route.stopCount ? `${route.stopCount} ${I18n.t('flt_stops_word', 'stops')}` : null, label: '' },
+    { icon: 'gauge', value: difficultyText(route.difficulty), label: I18n.t('flt_difficulty', 'Difficulty') },
+    { icon: 'terrain', value: Data.terrainLabel(route), label: I18n.t('route_terrain', 'Terrain') },
     Offline.enabled()
       ? { icon: 'download', button: true, ...offlineState(route) }
-      : { icon: 'download', value: 'Offline bundle', label: 'Not yet available', muted: true },
-    /* Every story published so far is in English. The route's other language codes are plans, not available stories. */
-    { icon: 'globe', value: 'English', label: route.languages?.some((code) => code !== 'en') ? 'Other languages are planned' : '' },
+      : { icon: 'download', value: I18n.t('route_offline_bundle', 'Offline bundle'), label: I18n.t('route_offline_unavail', 'Not yet available'), muted: true },
+    languageFact,
   ].filter((fact) => fact.value);
 
   return `<div class="route-facts">
@@ -109,16 +131,18 @@ function routeLine(route) {
 
 function hero(route) {
   const mosaic = routeMosaic(route);
+  const cLang = I18n.contentLangAttr();
   return `<header class="route-hero">
     <div class="route-hero-copy">
       <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="${sectionPath('routes')}" data-view="routes">Routes</a>${icon('chevron')}
-        <span>${escapeHtml(route.region || 'India')}</span>${icon('chevron')}
-        <b aria-current="page">${escapeHtml(route.name)}</b>
+        <a href="${sectionPath('routes')}" data-view="routes">${escapeHtml(I18n.t('nav_routes', 'Routes'))}</a>${icon('chevron')}
+        <span${cLang}>${escapeHtml(route.region || 'India')}</span>${icon('chevron')}
+        <b aria-current="page"${cLang}>${escapeHtml(route.name)}</b>
       </nav>
-      <h1 id="route-title">${escapeHtml(route.name)}</h1>
-      ${route.subtitle ? `<p class="route-subtitle">${escapeHtml(route.subtitle)}</p>` : ''}
-      ${route.lede ? `<p class="route-lede">${escapeHtml(route.lede)}</p>` : ''}
+      <h1 id="route-title"${cLang}>${escapeHtml(route.name)}</h1>
+      ${route.subtitle ? `<p class="route-subtitle"${cLang}>${escapeHtml(route.subtitle)}</p>` : ''}
+      ${route.lede ? `<p class="route-lede"${cLang}>${escapeHtml(route.lede)}</p>` : ''}
+      ${I18n.localeNotice()}
       <div class="route-byline">
         <span class="byline-mark" aria-hidden="true"><img src="/Images/cropped_logo.png" alt=""></span>
         <span class="byline-copy">
@@ -146,10 +170,9 @@ function hero(route) {
   </header>`;
 }
 
-/* Walking a route is something the visitor says they did; listening to it never marks it. */
 function walkedButton(route) {
   const walked = Journey.isWalked(route.slug);
-  return `<button type="button" class="button button-sm stop-rail-all stop-rail-walked" data-action="walked" aria-pressed="${walked}">${icon('footprints')} <span>${walked ? 'Marked as walked · undo' : 'Mark as walked'}</span></button>`;
+  return `<button type="button" class="button button-sm stop-rail-all stop-rail-walked" data-action="walked" aria-pressed="${walked}">${icon('footprints')} <span>${escapeHtml(walked ? I18n.t('ctrl_walked_undo', 'Marked as walked · undo') : I18n.t('ctrl_walked', 'Mark as walked'))}</span></button>`;
 }
 
 function tabBar(route, selected = 0) {
@@ -157,24 +180,25 @@ function tabBar(route, selected = 0) {
   const tabs = TABS.filter((tab) => tab.id !== 'stops' || route.stops.length);
   const shareHref = routePath(route.slug, selected && selected !== route.stops[0]?.order ? selected : null);
   return `<div class="route-bar">
-    <nav class="route-tabs" aria-label="Route sections">
-      ${tabs.map((tab, index) => `<a href="#section-${tab.id}" data-tab="${tab.id}"${index === 0 ? ' aria-current="location"' : ''}>${icon(tab.icon)}<span>${tab.label}</span></a>`).join('')}
+    <nav class="route-tabs" aria-label="${escapeHtml(I18n.t('route_sections', 'Route sections'))}">
+      ${tabs.map((tab, index) => `<a href="#section-${tab.id}" data-tab="${tab.id}"${index === 0 ? ' aria-current="location"' : ''}>${icon(tab.icon)}<span>${escapeHtml(I18n.t(`tab_${tab.id}`, tab.label))}</span></a>`).join('')}
     </nav>
     <div class="route-bar-actions">
-      <button type="button" class="button button-sm route-share-btn" data-action="share" data-share-url="${escapeHtml(shareHref)}" aria-label="Share route">${icon('share')} <span>Share</span></button>
-      <button type="button" class="button button-sm route-copy-link" data-action="copy-link" data-share-url="${escapeHtml(shareHref)}" aria-label="Copy route link">${icon('link')} <span>Copy link</span></button>
-      <button type="button" class="button button-sm${saved ? ' is-saved' : ''}" data-action="save" aria-pressed="${saved}">${icon('bookmark')} <span>${saved ? 'Saved' : 'Save'}</span></button>
-      ${route.stops.length ? `<button type="button" class="button button-primary button-sm" data-action="start" aria-label="Listen from stop 1">${icon('headphones')} Listen</button>` : ''}
+      <button type="button" class="button button-sm route-share-btn" data-action="share" data-share-url="${escapeHtml(shareHref)}" aria-label="${escapeHtml(I18n.t('ctrl_share', 'Share route'))}">${icon('share')} <span>${escapeHtml(I18n.t('ctrl_share', 'Share'))}</span></button>
+      <button type="button" class="button button-sm route-copy-link" data-action="copy-link" data-share-url="${escapeHtml(shareHref)}" aria-label="${escapeHtml(I18n.t('ctrl_copy_route_link', 'Copy route link'))}">${icon('link')} <span>${escapeHtml(I18n.t('ctrl_copy_link', 'Copy link'))}</span></button>
+      <button type="button" class="button button-sm${saved ? ' is-saved' : ''}" data-action="save" aria-pressed="${saved}">${icon('bookmark')} <span>${escapeHtml(saved ? I18n.t('ctrl_saved', 'Saved') : I18n.t('ctrl_save', 'Save'))}</span></button>
+      ${route.stops.length ? `<button type="button" class="button button-primary button-sm" data-action="start" aria-label="${escapeHtml(I18n.t('route_listen_first', 'Listen from stop 1'))}">${icon('headphones')} ${escapeHtml(I18n.t('ctrl_listen', 'Listen'))}</button>` : ''}
     </div>
   </div>`;
 }
 
 function stopPanel(route, stop) {
+  const cLang = I18n.contentLangAttr();
   if (!stop) {
     return `<section class="stop-panel" id="section-stories">
       <div class="empty-state">${icon('sparkle')}<div>
-        <strong>Stops are not published for this route</strong>
-        <p>This route is in the catalogue, but no one has published its ordered stops yet. Routes with stops show each one here, with its story.</p>
+        <strong>${escapeHtml(I18n.t('disc_stops_unpub', 'Stops are not published for this route'))}</strong>
+        <p${cLang}>This route is in the catalogue, but no one has published its ordered stops yet. Routes with stops show each one here, with its story.</p>
       </div></div>
     </section>`;
   }
@@ -185,42 +209,42 @@ function stopPanel(route, stop) {
       <p class="eyebrow eyebrow-mark">Stop ${stop.order} of ${route.stopCount}</p>
       <div class="stop-panel-meta">
         <span>${minutes} min read</span>
-        <span class="stop-lang">${icon('globe')} English</span>
+        <span class="stop-lang">${icon('globe')} ${escapeHtml(I18n.languageName('en'))}</span>
       </div>
     </div>
-    <h2 class="stop-title">${escapeHtml(stop.name)}</h2>
-    <p class="stop-tagline">${escapeHtml(stop.tagline)}</p>
-    <p class="stop-summary">${escapeHtml(stop.summary)}</p>
+    <h2 class="stop-title"${cLang}>${escapeHtml(stop.name)}</h2>
+    <p class="stop-tagline"${cLang}>${escapeHtml(stop.tagline)}</p>
+    <p class="stop-summary"${cLang}>${escapeHtml(stop.summary)}</p>
 
     <div class="stop-media">
       ${picture(stop.photo, { sizes: '(max-width: 1023px) 100vw, 520px', alt: stop.name, ratio: '16 / 9' })}
       <button type="button" class="stop-play" data-action="listen" data-stop="${stop.order}">
         <span class="stop-play-mark">${icon('play')}</span>
-        <span>Listen to this story</span>
+        <span>${escapeHtml(I18n.t('route_listen_story', 'Listen to this story'))}</span>
       </button>
       <span class="stop-media-note">${escapeHtml(creditText(stop.photo))}</span>
     </div>
 
-    <div class="stop-tabs" role="tablist" aria-label="Stop detail">
-      <button type="button" role="tab" id="stop-tab-transcript" aria-controls="stop-panel-transcript" aria-selected="true" tabindex="0" data-stop-tab="transcript">Transcript</button>
-      <button type="button" role="tab" id="stop-tab-place" aria-controls="stop-panel-place" aria-selected="false" tabindex="-1" data-stop-tab="place">About the place</button>
-      <button type="button" role="tab" id="stop-tab-related" aria-controls="stop-panel-related" aria-selected="false" tabindex="-1" data-stop-tab="related">Related stops</button>
+    <div class="stop-tabs" role="tablist" aria-label="${escapeHtml(I18n.t('route_stop_detail', 'Stop detail'))}">
+      <button type="button" role="tab" id="stop-tab-transcript" aria-controls="stop-panel-transcript" aria-selected="true" tabindex="0" data-stop-tab="transcript">${escapeHtml(I18n.t('route_tab_transcript', 'Transcript'))}</button>
+      <button type="button" role="tab" id="stop-tab-place" aria-controls="stop-panel-place" aria-selected="false" tabindex="-1" data-stop-tab="place">${escapeHtml(I18n.t('route_tab_place', 'About the place'))}</button>
+      <button type="button" role="tab" id="stop-tab-related" aria-controls="stop-panel-related" aria-selected="false" tabindex="-1" data-stop-tab="related">${escapeHtml(I18n.t('route_tab_related', 'Related stops'))}</button>
     </div>
     <div class="stop-tab-panel" id="stop-panel-transcript" role="tabpanel" aria-labelledby="stop-tab-transcript" data-stop-panel="transcript">
-      <blockquote class="stop-quote">${icon('quote')}<p>${escapeHtml(stop.story)}</p></blockquote>
-      <p class="data-note">Text written for Naarad. Narration is read aloud by your device until a creator recording is published for this stop.</p>
+      <blockquote class="stop-quote"${cLang}>${icon('quote')}<p>${escapeHtml(stop.story)}</p></blockquote>
+      <p class="data-note"${cLang}>Text written for Naarad. Narration is read aloud by your device until a creator recording is published for this stop.</p>
     </div>
     <div class="stop-tab-panel" id="stop-panel-place" role="tabpanel" aria-labelledby="stop-tab-place" data-stop-panel="place" hidden>
       <dl class="stop-facts">
-        <div><dt>Distance along route</dt><dd>${escapeHtml(Data.formatDistance(stop.distanceM) || '—')}</dd></div>
-        <div><dt>Elevation</dt><dd>${stop.elevationM != null ? `${stop.elevationM} m` : 'Not sampled'}</dd></div>
-        <div><dt>Coordinates</dt><dd>${stop.lat.toFixed(4)}, ${stop.lng.toFixed(4)}</dd></div>
+        <div><dt>${escapeHtml(I18n.t('route_dist_along', 'Distance along route'))}</dt><dd>${escapeHtml(Data.formatDistance(stop.distanceM) || '—')}</dd></div>
+        <div><dt>${escapeHtml(I18n.t('route_elevation', 'Elevation'))}</dt><dd>${stop.elevationM != null ? `${stop.elevationM} m` : escapeHtml(I18n.t('route_not_sampled', 'Not sampled'))}</dd></div>
+        <div><dt>${escapeHtml(I18n.t('route_coordinates', 'Coordinates'))}</dt><dd>${stop.lat.toFixed(4)}, ${stop.lng.toFixed(4)}</dd></div>
       </dl>
     </div>
     <div class="stop-tab-panel" id="stop-panel-related" role="tabpanel" aria-labelledby="stop-tab-related" data-stop-panel="related" hidden>
       <ul class="stop-related">
         ${route.stops.filter((other) => other.order !== stop.order).slice(0, 3).map((other) => `<li>
-          <button type="button" data-select-stop="${other.order}"><b>${other.order}. ${escapeHtml(other.name)}</b><span>${escapeHtml(other.tagline)}</span></button>
+          <button type="button" data-select-stop="${other.order}"${cLang}><b>${other.order}. ${escapeHtml(other.name)}</b><span>${escapeHtml(other.tagline)}</span></button>
         </li>`).join('')}
       </ul>
     </div>
@@ -245,10 +269,11 @@ async function loadPractical(route) {
 function stopRail(route, selected) {
   if (!route.stops.length) return '';
   const duration = Data.formatDuration(route.durationMin);
+  const cLang = I18n.contentLangAttr();
   return `<aside class="stop-rail" id="section-stops" aria-labelledby="stops-heading">
     <div class="stop-rail-head">
-      <h2 id="stops-heading" class="eyebrow eyebrow-mark">All stops (${route.stopCount})</h2>
-      <span class="chip">${duration ? `${escapeHtml(duration)} · ` : ''}In route order</span>
+      <h2 id="stops-heading" class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('route_all_stops', 'All stops'))} (${route.stopCount})</h2>
+      <span class="chip">${duration ? `${escapeHtml(duration)} · ` : ''}${escapeHtml(I18n.t('route_in_order', 'In route order'))}</span>
     </div>
     <ol class="stop-list">
       ${route.stops.map((stop) => `<li class="stop-row">
@@ -256,16 +281,16 @@ function stopRail(route, selected) {
           <span class="stop-index">${stop.order}</span>
           <span class="stop-thumb">${picture(stop.photo, { sizes: '72px', alt: '', ratio: '1 / 1' })}</span>
           <span class="stop-item-copy">
-            <b>${escapeHtml(stop.name)}</b>
-            <small>${escapeHtml(stop.tagline)}</small>
+            <b${cLang}>${escapeHtml(stop.name)}</b>
+            <small${cLang}>${escapeHtml(stop.tagline)}</small>
             <span class="stop-item-meta">${icon('walk')}${escapeHtml(Data.formatDistance(stop.distanceM) || '')}</span>
-            <span class="stop-playing-tag" hidden>Playing</span>
+            <span class="stop-playing-tag" hidden>${escapeHtml(I18n.t('route_playing', 'Playing'))}</span>
           </span>
         </button>
         <button type="button" class="stop-item-play" data-action="listen" data-stop="${stop.order}" aria-label="Listen to ${escapeHtml(stop.name)}">${icon('play')}</button>
       </li>`).join('')}
     </ol>
-    <button type="button" class="button button-sm stop-rail-all" data-action="listen-all">${icon('headphones')} Listen to all stops</button>
+    <button type="button" class="button button-sm stop-rail-all" data-action="listen-all">${icon('headphones')} ${escapeHtml(I18n.t('ctrl_listen_all', 'Listen to all stops'))}</button>
     ${walkedButton(route)}
   </aside>`;
 }
@@ -278,26 +303,26 @@ function mapPanel(route) {
         ${routePreview(route, { width: 560, height: 620, numbered: true, className: 'map-placeholder' })}
       </div>
       <div class="map-controls">
-        <button type="button" class="map-control" data-map="in" aria-label="Zoom in">${icon('plus')}</button>
-        <button type="button" class="map-control" data-map="out" aria-label="Zoom out">${icon('minus')}</button>
-        <button type="button" class="map-control" data-map="locate" aria-label="Show my location">${icon('locate')}</button>
+        <button type="button" class="map-control" data-map="in" aria-label="${escapeHtml(I18n.t('map_zoom_in', 'Zoom in'))}">${icon('plus')}</button>
+        <button type="button" class="map-control" data-map="out" aria-label="${escapeHtml(I18n.t('map_zoom_out', 'Zoom out'))}">${icon('minus')}</button>
+        <button type="button" class="map-control" data-map="locate" aria-label="${escapeHtml(I18n.t('map_locate', 'Show my location'))}">${icon('locate')}</button>
       </div>
       <div class="map-toolbar">
-        <button type="button" class="map-control" data-map="layers" aria-pressed="true">${icon('layers')}<span>Satellite</span></button>
-        <button type="button" class="map-control" data-map="fit">${icon('compass')}<span>Fit route</span></button>
-        ${walkable ? `<button type="button" class="map-control" data-map="walk" aria-pressed="false">${icon('footprints')}<span>Walk</span></button>` : ''}
-        <button type="button" class="map-control" data-map="fullscreen" disabled title="Map controls are loading">${icon('map')}<span>Full screen</span></button>
+        <button type="button" class="map-control" data-map="layers" aria-pressed="true">${icon('layers')}<span>${escapeHtml(I18n.t('map_satellite', 'Satellite'))}</span></button>
+        <button type="button" class="map-control" data-map="fit">${icon('compass')}<span>${escapeHtml(I18n.t('map_fit', 'Fit route'))}</span></button>
+        ${walkable ? `<button type="button" class="map-control" data-map="walk" aria-pressed="false">${icon('footprints')}<span>${escapeHtml(I18n.t('map_walk', 'Walk'))}</span></button>` : ''}
+        <button type="button" class="map-control" data-map="fullscreen" disabled title="Map controls are loading">${icon('map')}<span>${escapeHtml(I18n.t('map_fullscreen', 'Full screen'))}</span></button>
       </div>
       <p class="map-note script">Stories at every stop</p>
       ${walkable ? '<p class="map-walk-status" data-walk-status role="status"></p>' : ''}
     </div>
     ${route.hasGeometry || route.startLat != null ? `<dialog class="route-map-dialog" data-route-map-dialog aria-labelledby="route-map-dialog-title">
       <header class="route-map-dialog-head">
-        <h2 id="route-map-dialog-title">${escapeHtml(route.name)} map and stops</h2>
-        <button type="button" class="button button-sm" data-map-dialog-close>Close map</button>
+        <h2 id="route-map-dialog-title">${escapeHtml(route.name)}</h2>
+        <button type="button" class="button button-sm" data-map-dialog-close>${escapeHtml(I18n.t('map_close', 'Close map'))}</button>
       </header>
       <div class="route-map-dialog-content" data-map-dialog-content>
-        <p class="data-note" data-map-dialog-empty hidden>Stops are not published for this route.</p>
+        <p class="data-note" data-map-dialog-empty hidden>${escapeHtml(I18n.t('disc_stops_unpub', 'Stops are not published for this route.'))}</p>
       </div>
     </dialog>` : ''}
   </section>`;
@@ -316,50 +341,52 @@ function glance(route) {
   const samples = elevationSamples(route);
   const profile = samples.length >= 3 ? elevationProfile(route, { width: 760, height: 168 }) : "";
   const elevationControl = profile && samples.length >= 2 ? `<label class="elevation-control">
-        <span>Distance along route</span>
+        <span>${escapeHtml(I18n.t('route_dist_along', 'Distance along route'))}</span>
         <input type="range" data-elevation-range min="${samples[0].d}" max="${samples.at(-1).d}" step="${Math.max(1, Math.round((samples.at(-1).d - samples[0].d) / 1000))}" value="${samples[0].d}" aria-describedby="elevation-range-readout">
         <output id="elevation-range-readout" data-elevation-output aria-live="polite"></output>
       </label>` : '';
 
-  const gap = (value) => (Data.isUnmeasured(route, value) ? Data.NOT_MEASURED : null);
+  const notMeasured = I18n.t('disc_not_measured', Data.NOT_MEASURED);
+  const gap = (value) => (Data.isUnmeasured(route, value) ? notMeasured : null);
   return `<section class="route-glance" id="section-terrain">
     <div class="glance-facts">
-      <h2 class="eyebrow eyebrow-mark">Route at a glance</h2>
+      <h2 class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('route_glance', 'Route at a glance'))}</h2>
       <div class="metric-row">
-        ${[['walk', Data.formatDistance(route.distanceM) || gap(route.distanceM), 'Distance'],
-    ['clock', Data.formatDuration(route.durationMin) || gap(route.durationMin), 'Duration'],
-    ['pin', route.stopCount ? `${route.stopCount}` : null, 'Stops'],
-    ['gauge', Data.formatDifficulty(route.difficulty), 'Difficulty'],
-    ['terrain', Data.terrainLabel(route), 'Terrain'],
-    ['flag', route.ascentM != null ? `${route.ascentM} m` : gap(route.ascentM), 'Ascent']]
+        ${[['walk', Data.formatDistance(route.distanceM) || gap(route.distanceM), I18n.t('flt_distance', 'Distance')],
+    ['clock', Data.formatDuration(route.durationMin) || gap(route.durationMin), I18n.t('route_duration', 'Duration')],
+    ['pin', route.stopCount ? `${route.stopCount}` : null, I18n.t('tab_stops', 'Stops')],
+    ['gauge', difficultyText(route.difficulty), I18n.t('flt_difficulty', 'Difficulty')],
+    ['terrain', Data.terrainLabel(route), I18n.t('route_terrain', 'Terrain')],
+    ['flag', route.ascentM != null ? `${route.ascentM} m` : gap(route.ascentM), I18n.t('route_ascent', 'Ascent')]]
     .filter(([, value]) => value)
-    .map(([name, value, label]) => `<div class="metric${value === Data.NOT_MEASURED ? ' is-muted' : ''}">${icon(name)}<span class="metric-text"><b>${escapeHtml(value)}</b><span>${label}</span></span></div>`).join('')}
+    .map(([name, value, label]) => `<div class="metric${value === notMeasured ? ' is-muted' : ''}">${icon(name)}<span class="metric-text"><b>${escapeHtml(value)}</b><span>${escapeHtml(label)}</span></span></div>`).join('')}
       </div>
-      ${route.surface ? `<p class="data-note">${escapeHtml(route.surface)}.</p>` : ''}
-      <p class="glance-actions">${route.geometry?.coordinates?.length ? `<button type="button" class="button button-sm" data-action="gpx">${icon('download')} Download GPX file</button>` : ''}<button type="button" class="button button-sm" data-action="copy-link" data-share-url="${escapeHtml(routePath(route.slug))}">${icon('link')} <span>Copy route link</span></button><button type="button" class="text-link" data-action="print">Print this route</button></p>
+      ${route.surface ? `<p class="data-note"${I18n.contentLangAttr()}>${escapeHtml(route.surface)}.</p>` : ''}
+      <p class="glance-actions">${route.geometry?.coordinates?.length ? `<button type="button" class="button button-sm" data-action="gpx">${icon('download')} ${escapeHtml(I18n.t('ctrl_gpx', 'Download GPX file'))}</button>` : ''}<button type="button" class="button button-sm" data-action="copy-link" data-share-url="${escapeHtml(routePath(route.slug))}">${icon('link')} <span>${escapeHtml(I18n.t('ctrl_copy_route_link', 'Copy route link'))}</span></button><button type="button" class="text-link" data-action="print">${escapeHtml(I18n.t('ctrl_print', 'Print this route'))}</button></p>
     </div>
     <div class="glance-elevation">
       <div class="glance-elevation-head">
-        <h3 class="eyebrow eyebrow-mark">Elevation profile</h3>
+        <h3 class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('route_elev_profile', 'Elevation profile'))}</h3>
         ${route.elevation ? `<span class="chip">${escapeHtml(route.elevation.source)}</span>` : ''}
       </div>
       ${elevationControl}${profile ? elevationCursor(route, profile) : `<div class="empty-state">${icon('terrain')}<div>
-        <strong>No elevation profile yet</strong>
-        <p>This route has no sampled heights, so no profile is drawn.</p></div></div>`}
+        <strong>${escapeHtml(I18n.t('route_no_elev', 'No elevation profile yet'))}</strong>
+        <p${I18n.contentLangAttr()}>This route has no sampled heights, so no profile is drawn.</p></div></div>`}
     </div>
   </section>`;
 }
 
 function overview(route) {
+  const cLang = I18n.contentLangAttr();
   return `<section class="route-overview" id="section-overview">
     <div class="overview-copy">
-      <h2 class="eyebrow eyebrow-mark">About this route</h2>
-      <p>${escapeHtml(route.overview || route.lede || 'This route is published with its headline facts. Its description has not been written yet.')}</p>
-      ${route.themes?.length ? `<div class="chip-list">${route.themes.map((theme) => `<span class="chip">${escapeHtml(theme)}</span>`).join('')}</div>` : ''}
+      <h2 class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('route_about', 'About this route'))}</h2>
+      <p${cLang}>${escapeHtml(route.overview || route.lede || 'This route is published with its headline facts. Its description has not been written yet.')}</p>
+      ${route.themes?.length ? `<div class="chip-list"${cLang}>${route.themes.map((theme) => `<span class="chip">${escapeHtml(theme)}</span>`).join('')}</div>` : ''}
     </div>
     <div class="overview-geometry">
-      <h3 class="eyebrow">The line on the map</h3>
-      <p class="data-note">${escapeHtml(route.geometry?.note || (route.hasGeometry ? 'A recorded track.' : 'No route line has been published for this route.'))}</p>
+      <h3 class="eyebrow">${escapeHtml(I18n.t('route_map_line', 'The line on the map'))}</h3>
+      <p class="data-note"${cLang}>${escapeHtml(route.geometry?.note || (route.hasGeometry ? 'A recorded track.' : 'No route line has been published for this route.'))}</p>
     </div>
   </section>`;
 }
@@ -398,8 +425,8 @@ async function inCollections(route) {
   const found = await collectionsWith(route.slug);
   if (!found.length) return '';
   return `<section class="route-collections" aria-labelledby="in-collections">
-    <h2 class="eyebrow eyebrow-mark" id="in-collections">In collections</h2>
-    <ul class="chip-list">${found.map((collection) => `<li><a class="chip" href="/collections/${encodeURIComponent(collection.slug)}/" data-view="collections">${escapeHtml(collection.title)}</a></li>`).join('')}</ul>
+    <h2 class="eyebrow eyebrow-mark" id="in-collections">${escapeHtml(I18n.t('route_in_collections', 'In collections'))}</h2>
+    <ul class="chip-list"${I18n.contentLangAttr()}>${found.map((collection) => `<li><a class="chip" href="/collections/${encodeURIComponent(collection.slug)}/" data-view="collections">${escapeHtml(collection.title)}</a></li>`).join('')}</ul>
   </section>`;
 }
 
@@ -409,14 +436,14 @@ async function relatedSection(route) {
   const { routeCard } = await import('./home.js');
   return `<section class="route-related">
     <div class="section-head">
-      <div><p class="eyebrow eyebrow-mark">Compare routes</p><h2 class="section-title">Nearby, and next.</h2></div>
-      <div class="section-head-aside"><a class="button button-sm" href="${sectionPath('routes')}" data-view="routes">View All Routes ${icon('arrow')}</a></div>
+      <div><p class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('route_compare', 'Compare routes'))}</p><h2 class="section-title"${I18n.contentLangAttr()}>Nearby, and next.</h2></div>
+      <div class="section-head-aside"><a class="button button-sm" href="${sectionPath('routes')}" data-view="routes">${escapeHtml(I18n.t('route_view_all', 'View All Routes'))} ${icon('arrow')}</a></div>
     </div>
     <div class="route-card-grid is-three">${related.map((candidate) => routeCard(candidate)).join('')}</div>
   </section>`;
 }
 
-function routeAccess(route, practical) {
+function routeAccess(route, practical, selected = 0, from = null) {
   const gt = practical?.gettingThere;
   const details = [];
   if (practical?.site?.hours) details.push(['Site hours', practical.site.hours]);
@@ -425,31 +452,39 @@ function routeAccess(route, practical) {
   if (gt?.localTransport?.summary) details.push(['Local transport', gt.localTransport.summary]);
   if (route.surface) details.push(['Surface', route.surface]);
 
-  const appHref = `https://app.naarad.io/routes/${encodeURIComponent(route.slug)}/`;
+  const status = routeStatus(route);
+  const appHref = pilotRouteUrl(route, { stop: selected });
+  const returnHref = safeReturnPath(from, ORIGIN, sectionPath('routes'));
+  const cLang = I18n.contentLangAttr();
   const offlineNote = Offline.enabled()
     ? 'Offline bundles on this browser save the page, text and photos only; map tiles and audio are excluded.'
     : 'Downloadable offline map packs and recorded audio bundles are not part of this public release.';
 
   return `<section class="route-access" id="section-access" aria-labelledby="access-title">
-    <h2 id="access-title" class="eyebrow eyebrow-mark">Access and offline use</h2>
+    <div class="route-access-head">
+      <h2 id="access-title" class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('access_eyebrow', 'Access and offline use'))}</h2>
+      <span class="chip">${escapeHtml(status === 'published' ? I18n.t('disc_published', 'Published walk') : I18n.t('disc_preview', 'Preview listing'))}</span>
+    </div>
     <div class="route-access-grid">
       <div class="route-access-card">
-        <h3>Getting there and on-site access</h3>
+        <h3>${escapeHtml(I18n.t('access_getting', 'Getting there and on-site access'))}</h3>
+        ${status === 'preview' ? `<p class="data-note">${escapeHtml(I18n.t('disc_preview_note', 'Preview listing: stops and stories are not yet published for this route.'))}</p>` : ''}
         ${details.length
-    ? `<dl class="stop-facts">${details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>`
-    : '<p>Transit, entry and opening-hour details are not yet published for this route. Check local site hours before setting out.</p>'}
-        <p class="data-note">Step-free and wheelchair accessibility have not been surveyed for this route. Open this page in any browser with no sign-in required.</p>
+    ? `<dl class="stop-facts"${cLang}>${details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>`
+    : `<p>${escapeHtml(I18n.t('access_no_details', 'Transit, entry and opening-hour details are not yet published for this route. Check local site hours before setting out.'))}</p>`}
+        <p class="data-note">${escapeHtml(I18n.t('access_not_surveyed', 'Step-free and wheelchair accessibility have not been surveyed for this route. Open this page in any browser with no sign-in required.'))}</p>
         <div class="route-portal-actions">
-          <a class="button button-primary button-sm" href="${escapeHtml(appHref)}">Open route in visitor app ${icon('arrow')}</a>
-          <a class="text-link" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a>
+          <a class="button button-primary button-sm" data-pilot-route-link href="${escapeHtml(appHref)}">${escapeHtml(I18n.t('ctrl_open_route_app', 'Open route in visitor app'))} ${icon('arrow')}</a>
+          <a class="button button-sm" href="${escapeHtml(returnHref)}"${returnHref === sectionPath('routes') ? ' data-view="routes"' : ''}>${escapeHtml(I18n.t('ctrl_back_routes', 'Back to public routes'))}</a>
+          <a class="text-link" href="${PILOT_VISITOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))} ${icon('arrow')}</a>
         </div>
       </div>
       <div class="route-access-card">
-        <h3>What works offline</h3>
+        <h3>${escapeHtml(I18n.t('access_offline', 'What works offline'))}</h3>
         <ul class="route-access-list">
-          <li><b>Available offline after opening online:</b> cached route page, published stop stories, device read-aloud of written text, and locally saved bookmarks or journal notes.</li>
-          <li><b>Requires a live connection:</b> interactive map tiles and optional account sign-in on app.naarad.io.</li>
-          <li><b>Not yet available:</b> ${escapeHtml(offlineNote)}</li>
+          <li><b>${escapeHtml(I18n.t('access_off_yes', 'Available offline after opening online:'))}</b> <span${cLang}>cached route page, published stop stories, device read-aloud of written text, and locally saved bookmarks or journal notes.</span></li>
+          <li><b>${escapeHtml(I18n.t('access_off_live', 'Requires a live connection:'))}</b> <span${cLang}>interactive map tiles and optional account sign-in on app.naarad.io.</span></li>
+          <li><b>${escapeHtml(I18n.t('access_off_no', 'Not yet available:'))}</b> <span${cLang}>${escapeHtml(offlineNote)}</span></li>
         </ul>
       </div>
     </div>
@@ -457,23 +492,24 @@ function routeAccess(route, practical) {
 }
 
 function routePortals() {
+  const cLang = I18n.contentLangAttr();
   return `<section class="route-portals" aria-labelledby="route-portals-title">
-    <h2 id="route-portals-title" class="eyebrow eyebrow-mark">Optional sign-in</h2>
+    <h2 id="route-portals-title" class="eyebrow eyebrow-mark">${escapeHtml(I18n.t('disc_signin_eyebrow', 'Optional sign-in'))}</h2>
     <div class="route-portal-grid">
       <article class="route-portal-card">
-        <h3>Keep walking as a guest, or sync your journey</h3>
-        <p>Routes stay free to read and save on this device. Sign in on the visitor app if you want to sync across devices.</p>
+        <h3${cLang}>Keep walking as a guest, or sync your journey</h3>
+        <p${cLang}>Routes stay free to read and save on this device. Sign in on the visitor app if you want to sync across devices.</p>
         <div class="route-portal-actions">
-          <a class="button button-sm" href="https://app.naarad.io/journey/?accounts=on">Visitor sign-in ${icon('arrow')}</a>
-          <a class="text-link" href="${sectionPath('journey')}" data-view="journey">Open My Journey ${icon('arrow')}</a>
+          <a class="button button-sm" href="${PILOT_VISITOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_visitor_signin', 'Visitor sign-in'))} ${icon('arrow')}</a>
+          <a class="text-link" href="${sectionPath('journey')}" data-view="journey">${escapeHtml(I18n.t('ctrl_open_journey', 'Open My Journey'))} ${icon('arrow')}</a>
         </div>
       </article>
       <article class="route-portal-card">
-        <h3>Contribute a local story</h3>
-        <p>Draft a stop story in this browser or sign in to Creator Studio to submit drafts for review.</p>
+        <h3${cLang}>Contribute a local story</h3>
+        <p${cLang}>Draft a stop story in this browser or sign in to Creator Studio to submit drafts for review.</p>
         <div class="route-portal-actions">
-          <a class="button button-sm" href="https://app.naarad.io/creators/?accounts=on">Creator Studio sign-in ${icon('arrow')}</a>
-          <a class="text-link" href="${sectionPath('creators')}" data-view="creators">Open drafting space ${icon('arrow')}</a>
+          <a class="button button-sm" href="${PILOT_CREATOR_SIGNIN}">${escapeHtml(I18n.t('ctrl_creator_signin', 'Creator Studio sign-in'))} ${icon('arrow')}</a>
+          <a class="text-link" href="${sectionPath('creators')}" data-view="creators">${escapeHtml(I18n.t('ctrl_draft_space', 'Open drafting space'))} ${icon('arrow')}</a>
         </div>
       </article>
     </div>
@@ -498,7 +534,7 @@ export async function render(context) {
     </div>
     ${glance(route)}
     ${overview(route)}
-    ${routeAccess(route, practical)}
+    ${routeAccess(route, practical, selected, context.from)}
     ${photoStrip(route)}
     ${collected}
     ${routePortals()}

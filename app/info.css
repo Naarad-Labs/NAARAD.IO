@@ -18,6 +18,13 @@
 .info-body h2 { margin-bottom: 12px; }
 .info-body p { font-size: 16.5px; line-height: 1.7; color: var(--ink); }
 .info-list { display: grid; gap: 10px; margin-top: 14px; padding-left: 20px; list-style: decimal; font-size: 15px; line-height: 1.6; color: var(--ink-soft); }
+.info-checklist { width: min(100% - 48px, var(--wrap)); margin: clamp(32px, 4vw, 52px) auto 0; padding: 24px; background: var(--paper-bright); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.checklist-list { display: grid; gap: 12px; margin-top: 18px; }
+.checklist-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.checklist-item { display: flex; align-items: flex-start; gap: 11px; flex: 1 1 280px; cursor: pointer; font-size: var(--text-sm); line-height: 1.5; color: var(--ink); }
+.checklist-item input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--orange-text); }
+.checklist-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-top: 16px; }
+.checklist-foot [data-venue-check-reset][hidden] { display: none; }
 .info-roles { width: min(100% - 48px, var(--wrap)); margin: clamp(36px, 4vw, 60px) auto 0; padding-top: 32px; border-top: 1px solid var(--line); }
 .info-roles-head { margin-bottom: 22px; }
 .info-roles-head .eyebrow { margin-bottom: 10px; }
@@ -36,6 +43,8 @@
   .info-body, .info-role-grid { grid-template-columns: 1fr; gap: 22px; }
 }
 @media (max-width: 639px) {
-  .info-body, .info-roles { width: calc(100% - 28px); }
+  .info-body, .info-checklist, .info-roles { width: calc(100% - 28px); }
+  .info-checklist { padding: 18px 14px; }
+  .checklist-item { min-height: 44px; align-items: center; }
   .info-actions .button, .info-role-actions .button { width: 100%; }
 }

@@ -12,14 +12,15 @@ import { atlasMarkup } from '../atlas.js';
 import { loadPreviewTiles } from '../previews.js';
 import * as Seo from '../seo.js';
 import { loadPrefs, savePrefs, clearPrefs } from '../filter-prefs.js';
+import * as I18n from '../i18n.js';
 
 const ROUTES_PREFS_KEY = 'naarad.filters.routes.v1';
 
 const SPORTS = [
-  { id: 'all', label: 'All routes' },
-  { id: 'walk', label: 'Walk' },
-  { id: 'hike', label: 'Hike' },
-  { id: 'cycle', label: 'Cycle' },
+  { id: 'all', key: 'flt_all_routes', label: 'All routes' },
+  { id: 'walk', key: 'flt_walk', label: 'Walk' },
+  { id: 'hike', key: 'flt_hike', label: 'Hike' },
+  { id: 'cycle', key: 'flt_cycle', label: 'Cycle' },
 ];
 
 let routes = [];
@@ -92,10 +93,13 @@ export function addRecentSuggestions() {
   }
 }
 
-/** Languages at least one route has audio in, in a stable order. */
-function audioLanguages() {
+function listedLanguages() {
   const present = new Set(routes.flatMap((route) => route.languages || []));
-  return Object.keys(LANGUAGE_NAMES).filter((code) => present.has(code));
+  return I18n.LANGUAGE_CODES.filter((code) => present.has(code));
+}
+
+function publishedLanguageSet() {
+  return new Set(routes.flatMap((route) => Data.publishedLanguages(route)));
 }
 
 function suggestions() {
@@ -108,12 +112,34 @@ function suggestions() {
   return [...names].slice(0, 60);
 }
 
-const DISTANCES = { short: ['Under 3 km', 0, 3000], mid: ['3 to 10 km', 3000, 10000], long: ['Over 10 km', 10000, Infinity] };
-const TIMES = { short: ['Under 1 hour', 0, 60], mid: ['1 to 3 hours', 60, 180], long: ['Over 3 hours', 180, Infinity] };
-const LEVELS = { easy: 'Easy', moderate: 'Moderate', hard: 'Hard' };
-const SORTS = { default: 'Suggested', short: 'Shortest first', long: 'Longest first', stories: 'Most stories' };
-const LANGUAGE_NAMES = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati' };
-const inBand = (value, [, low, high]) => value != null && value >= low && value < high;
+const DISTANCES = {
+  short: ['flt_dist_short', 'Under 3 km', 0, 3000],
+  mid: ['flt_dist_mid', '3 to 10 km', 3000, 10000],
+  long: ['flt_dist_long', 'Over 10 km', 10000, Infinity],
+};
+const TIMES = {
+  short: ['flt_time_short', 'Under 1 hour', 0, 60],
+  mid: ['flt_time_mid', '1 to 3 hours', 60, 180],
+  long: ['flt_time_long', 'Over 3 hours', 180, Infinity],
+};
+const LEVELS = {
+  easy: ['flt_easy', 'Easy'],
+  moderate: ['flt_moderate', 'Moderate'],
+  hard: ['flt_hard', 'Hard'],
+};
+const SORTS = {
+  default: ['flt_sort_default', 'Suggested'],
+  short: ['flt_sort_short', 'Shortest first'],
+  long: ['flt_sort_long', 'Longest first'],
+  stories: ['flt_sort_stories', 'Most stories'],
+};
+const inBand = (value, [, , low, high]) => value != null && value >= low && value < high;
+const sportLabel = (item) => I18n.t(item.key, item.label);
+const bandLabel = (band) => I18n.t(band[0], band[1]);
+const levelLabel = (code) => I18n.t(LEVELS[code][0], LEVELS[code][1]);
+const sortLabel = (code) => I18n.t(SORTS[code][0], SORTS[code][1]);
+const langOptionLabel = (code, published) => `${I18n.languageName(code)} (${published.has(code) ? I18n.t('lang_published', 'published') : I18n.t('lang_planned', 'planned')})`;
+const countText = (total) => `${total} ${total === 1 ? I18n.t('flt_route_one', 'route') : I18n.t('flt_route_many', 'routes')}${origin && sort === 'default' ? ` · ${I18n.t('flt_nearest_first', 'nearest first')}` : ''}`;
 
 function availableCollections() {
   const known = new Set(routes.map((route) => route.slug));
@@ -122,18 +148,27 @@ function availableCollections() {
 
 export function activeFilters() {
   const out = [];
-  if (query.trim()) out.push(['query', `Search: ${query.trim()}`]);
-  if (sport !== 'all') out.push(['sport', SPORTS.find((item) => item.id === sport)?.label || sport]);
-  if (region !== 'all') out.push(['region', `Region: ${region}`]);
+  const published = publishedLanguageSet();
+  if (query.trim()) out.push(['query', `${I18n.t('ctrl_search', 'Search')}: ${query.trim()}`]);
+  if (sport !== 'all') {
+    const found = SPORTS.find((item) => item.id === sport);
+    out.push(['sport', found ? sportLabel(found) : sport]);
+  }
+  if (region !== 'all') out.push(['region', `${I18n.t('flt_region', 'Region')}: ${region}`]);
   if (collection !== 'all') {
     const found = collections.find((item) => item.slug === collection);
-    out.push(['collection', `Collection: ${found?.title || collection}`]);
+    out.push(['collection', `${I18n.t('flt_collection', 'Collection')}: ${found?.title || collection}`]);
   }
-  if (withStories) out.push(['stories', 'Has story stops']);
-  if (distance !== 'any') out.push(['distance', DISTANCES[distance][0]]);
-  if (time !== 'any') out.push(['time', TIMES[time][0]]);
-  if (level !== 'any') out.push(['level', LEVELS[level]]);
-  if (lang !== 'any') out.push(['lang', `Audio in ${LANGUAGE_NAMES[lang] || lang}`]);
+  if (withStories) out.push(['stories', I18n.t('flt_has_stories', 'Has story stops')]);
+  if (distance !== 'any') out.push(['distance', bandLabel(DISTANCES[distance])]);
+  if (time !== 'any') out.push(['time', bandLabel(TIMES[time])]);
+  if (level !== 'any') out.push(['level', levelLabel(level)]);
+  if (lang !== 'any') {
+    const prefix = published.has(lang)
+      ? I18n.t('lang_published_label', 'Published')
+      : I18n.t('lang_planned_label', 'Planned');
+    out.push(['lang', `${prefix}: ${I18n.languageName(lang)}`]);
+  }
   return out;
 }
 
@@ -176,6 +211,7 @@ function matches(route) {
     route.surface,
     route.difficulty,
     ...(route.themes || []),
+    ...(route.languages || []).flatMap((code) => [code, I18n.languageName(code, 'en'), I18n.languageName(code)]),
   ].filter(Boolean).join(' ').toLocaleLowerCase();
   return terms.every((term) => haystack.includes(term));
 }
@@ -192,7 +228,7 @@ export function filteredRoutes() {
 function grid(list) {
   if (!list.length) {
     const hasFilters = activeFilters().length > 0;
-    return `<div class="empty-state catalogue-empty">${icon('search')}<div><strong>No matching routes</strong><p>${hasFilters ? 'No routes in the catalog match your current filters.' : 'Try another place, theme or route name.'}</p><div class="catalogue-empty-actions">${hasFilters ? '<button type="button" class="button button-sm" data-clear-all>Reset filters</button>' : ''}<a class="text-link" href="/collections/" data-view="collections">Browse collections ${icon('arrow')}</a></div></div></div>`;
+    return `<div class="empty-state catalogue-empty">${icon('search')}<div><strong>${escapeHtml(I18n.t('disc_no_routes', 'No matching routes'))}</strong><p${I18n.contentLangAttr()}>${hasFilters ? 'No routes in the catalog match your current filters.' : 'Try another place, theme or route name.'}</p><div class="catalogue-empty-actions">${hasFilters ? `<button type="button" class="button button-sm" data-clear-all>${escapeHtml(I18n.t('ctrl_reset_filters', 'Reset filters'))}</button>` : ''}<a class="text-link" href="/collections/" data-view="collections">${escapeHtml(I18n.t('ctrl_browse_collections', 'Browse collections'))} ${icon('arrow')}</a></div></div></div>`;
   }
   return list.map((route) => routeCard(route)).join('');
 }
@@ -212,7 +248,7 @@ export function applyFilters({ persist = true, push = false } = {}) {
   if (target) { target.innerHTML = grid(list); loadPreviewTiles(target); }
   document.dispatchEvent(new CustomEvent('catalogue:filtered', { detail: { slugs: list.map((route) => route.slug) } }));
   const count = document.querySelector('#catalogue-count');
-  if (count) count.textContent = `${list.length} ${list.length === 1 ? 'route' : 'routes'}${origin && sort === 'default' ? ' · nearest first' : ''}`;
+  if (count) count.textContent = countText(list.length);
   syncControls();
   notify?.({ push });
 }
@@ -231,14 +267,17 @@ function syncControls() {
   });
   const stories = document.querySelector('[data-filter-stories]');
   if (stories) stories.checked = withStories;
+  const langNote = document.querySelector('#catalogue-lang-note');
+  if (langNote) langNote.hidden = !(lang !== 'any' && !publishedLanguageSet().has(lang));
   const chips = activeFilters();
   const resetBtn = document.querySelector('[data-filters-reset]');
   if (resetBtn) resetBtn.hidden = !chips.length;
   const bar = document.querySelector('#active-filters');
   if (bar) {
+    const removeWord = I18n.t('flt_remove', 'Remove');
     bar.hidden = !chips.length;
-    bar.innerHTML = chips.map(([key, label]) => `<button type="button" class="filter-pill" data-clear-filter="${escapeHtml(key)}" aria-label="Remove ${escapeHtml(label)}">${escapeHtml(label)} <span aria-hidden="true">×</span></button>`).join('')
-      + (chips.length ? '<button type="button" class="text-link" data-clear-all>Clear all filters</button>' : '');
+    bar.innerHTML = chips.map(([key, label]) => `<button type="button" class="filter-pill" data-clear-filter="${escapeHtml(key)}" aria-label="${escapeHtml(removeWord)} ${escapeHtml(label)}">${escapeHtml(label)} <span aria-hidden="true">×</span></button>`).join('')
+      + (chips.length ? `<button type="button" class="text-link" data-clear-all>${escapeHtml(I18n.t('ctrl_clear_all', 'Clear all filters'))}</button>` : '');
   }
 }
 
@@ -247,7 +286,7 @@ export function setFilter(name, value) {
   if (name === 'distance') distance = Object.hasOwn(DISTANCES, clean) ? clean : 'any';
   if (name === 'time') time = Object.hasOwn(TIMES, clean) ? clean : 'any';
   if (name === 'level') level = Object.hasOwn(LEVELS, clean) && clean !== level ? clean : 'any';
-  if (name === 'lang') lang = clean === 'any' || (LANGUAGE_NAMES[clean] && routes.some((route) => (route.languages || []).includes(clean))) ? clean : 'any';
+  if (name === 'lang') lang = clean === 'any' || listedLanguages().includes(clean) ? clean : 'any';
   if (name === 'sort') sort = Object.hasOwn(SORTS, clean) ? clean : 'default';
   if (name === 'collection') collection = availableCollections().some((item) => item.slug === clean) ? clean : 'all';
   applyFilters({ persist: true, push: true });
@@ -308,7 +347,7 @@ export function restoreSavedFilters(hasExplicitParams = false) {
   region = regions.find((name) => name.toLocaleLowerCase() === rawRegion) || 'all';
   const rawCol = raw('collection').toLowerCase();
   collection = colList.find((item) => item.slug === rawCol)?.slug || 'all';
-  lang = pick('lang', audioLanguages()) || 'any';
+  lang = pick('lang', listedLanguages()) || 'any';
   if (!query && !Object.keys(filterParams()).length) return false;
   if (typeof document !== 'undefined') {
     const input = document.querySelector('#catalogue-query');
@@ -353,7 +392,7 @@ export async function render(context = {}) {
     region = regions.find((name) => name.toLocaleLowerCase() === rawRegion) || 'all';
     const rawCol = raw('collection').toLowerCase();
     collection = colList.find((item) => item.slug === rawCol)?.slug || 'all';
-    lang = pick('lang', audioLanguages()) || 'any';
+    lang = pick('lang', listedLanguages()) || 'any';
     if (!query && raw('theme')) {
       const matchedTheme = themes.find((name) => name.toLocaleLowerCase() === raw('theme').toLocaleLowerCase());
       if (matchedTheme) query = matchedTheme;
@@ -361,11 +400,15 @@ export async function render(context = {}) {
   }
   const shown = filteredRoutes();
   const withStops = routes.filter((route) => route.hasStops).length;
+  const langs = listedLanguages();
+  const published = publishedLanguageSet();
+  const removeWord = I18n.t('flt_remove', 'Remove');
+  const cLang = I18n.contentLangAttr();
 
-  const search = `<form class="catalogue-search" role="search" aria-label="Search routes" action="/routes/" data-catalogue-search>
-  <label class="sr-only" for="catalogue-query">Search routes and places</label>
+  const search = `<form class="catalogue-search" role="search" aria-label="${escapeHtml(I18n.t('ctrl_search_routes', 'Search routes'))}" action="/routes/" data-catalogue-search>
+  <label class="sr-only" for="catalogue-query">${escapeHtml(I18n.t('ctrl_search_ph', 'Search routes and places'))}</label>
   ${icon('search')}
-  <input id="catalogue-query" type="search" name="q" placeholder="Search a place, route or theme" autocomplete="off" list="catalogue-suggestions" value="${escapeHtml(query)}">
+  <input id="catalogue-query" type="search" name="q" placeholder="${escapeHtml(I18n.t('ctrl_search_ph', 'Search a place, route or theme'))}" autocomplete="off" list="catalogue-suggestions" value="${escapeHtml(query)}">
   <datalist id="catalogue-suggestions">${suggestions().map((name) => `<option value="${escapeHtml(name)}"></option>`).join('')}</datalist>
 </form>`;
   const atlas = atlasMarkup(routes, { search });
@@ -373,9 +416,10 @@ export async function render(context = {}) {
   return `<div class="catalogue">
     <header class="catalogue-hero dither-band" data-dither="sand">
       <div>
-        <p class="eyebrow eyebrow-mark">The Naarad atlas · ${routes.length} routes</p>
-        <h1 class="display">Go where <br>stories live.</h1>
-        <p class="lede">Search places and browse published routes across India. ${withStops} ${withStops === 1 ? 'route has' : 'routes have'} ordered stops with stories; the rest carry their route facts while stops are written.</p>
+        <p class="eyebrow eyebrow-mark"${cLang}>The Naarad atlas · ${routes.length} routes</p>
+        <h1 class="display"${cLang}>Go where <br>stories live.</h1>
+        <p class="lede"${cLang}>Search places and browse published routes across India. ${withStops} ${withStops === 1 ? 'route has' : 'routes have'} ordered stops with stories; the rest carry their route facts while stops are written.</p>
+        ${I18n.localeNotice()}
       </div>
       ${atlas ? '' : search}
     </header>
@@ -383,85 +427,86 @@ export async function render(context = {}) {
     ${atlas}
 
     <div class="catalogue-body">
-      <aside class="catalogue-filters" id="catalogue-filters" aria-label="Filters">
-        <h2 class="eyebrow">Filter</h2>
+      <aside class="catalogue-filters" id="catalogue-filters" aria-label="${escapeHtml(I18n.t('ctrl_filter', 'Filters'))}">
+        <h2 class="eyebrow">${escapeHtml(I18n.t('ctrl_filter', 'Filter'))}</h2>
         <fieldset>
-          <legend>Activity</legend>
+          <legend>${escapeHtml(I18n.t('flt_activity', 'Activity'))}</legend>
           <div class="filter-chips" role="group">
-            ${SPORTS.map((item) => `<button type="button" data-filter-sport="${item.id}" class="${item.id === sport ? 'is-active' : ''}" aria-pressed="${item.id === sport}">${item.label}</button>`).join('')}
+            ${SPORTS.map((item) => `<button type="button" data-filter-sport="${item.id}" class="${item.id === sport ? 'is-active' : ''}" aria-pressed="${item.id === sport}">${escapeHtml(sportLabel(item))}</button>`).join('')}
           </div>
         </fieldset>
         <fieldset>
-          <legend>Region</legend>
-          <label class="sr-only" for="filter-region">Region</label>
+          <legend>${escapeHtml(I18n.t('flt_region', 'Region'))}</legend>
+          <label class="sr-only" for="filter-region">${escapeHtml(I18n.t('flt_region', 'Region'))}</label>
           <select id="filter-region" data-filter-region>
-            <option value="all">All regions</option>
+            <option value="all">${escapeHtml(I18n.t('flt_all_regions', 'All regions'))}</option>
             ${regions.map((name) => `<option value="${escapeHtml(name)}" ${name === region ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
           </select>
         </fieldset>
         ${colList.length ? `<fieldset>
-          <legend>Collection</legend>
-          <label class="sr-only" for="filter-collection">Collection</label>
+          <legend>${escapeHtml(I18n.t('flt_collection', 'Collection'))}</legend>
+          <label class="sr-only" for="filter-collection">${escapeHtml(I18n.t('flt_collection', 'Collection'))}</label>
           <select id="filter-collection" data-filter="collection">
-            <option value="all">All collections</option>
+            <option value="all">${escapeHtml(I18n.t('flt_all_collections', 'All collections'))}</option>
             ${colList.map((item) => `<option value="${escapeHtml(item.slug)}" ${item.slug === collection ? 'selected' : ''}>${escapeHtml(item.title)}</option>`).join('')}
           </select>
         </fieldset>` : ''}
         <fieldset>
-          <legend>Distance</legend>
-          <label class="sr-only" for="filter-distance">Distance</label>
+          <legend>${escapeHtml(I18n.t('flt_distance', 'Distance'))}</legend>
+          <label class="sr-only" for="filter-distance">${escapeHtml(I18n.t('flt_distance', 'Distance'))}</label>
           <select id="filter-distance" data-filter="distance">
-            <option value="any">Any distance</option>
-            ${Object.entries(DISTANCES).map(([key, band]) => `<option value="${key}" ${key === distance ? 'selected' : ''}>${band[0]}</option>`).join('')}
+            <option value="any">${escapeHtml(I18n.t('flt_any_distance', 'Any distance'))}</option>
+            ${Object.entries(DISTANCES).map(([key, band]) => `<option value="${key}" ${key === distance ? 'selected' : ''}>${escapeHtml(bandLabel(band))}</option>`).join('')}
           </select>
         </fieldset>
         <fieldset>
-          <legend>Time</legend>
-          <label class="sr-only" for="filter-time">Time</label>
+          <legend>${escapeHtml(I18n.t('flt_time', 'Time'))}</legend>
+          <label class="sr-only" for="filter-time">${escapeHtml(I18n.t('flt_time', 'Time'))}</label>
           <select id="filter-time" data-filter="time">
-            <option value="any">Any time</option>
-            ${Object.entries(TIMES).map(([key, band]) => `<option value="${key}" ${key === time ? 'selected' : ''}>${band[0]}</option>`).join('')}
+            <option value="any">${escapeHtml(I18n.t('flt_any_time_short', 'Any time'))}</option>
+            ${Object.entries(TIMES).map(([key, band]) => `<option value="${key}" ${key === time ? 'selected' : ''}>${escapeHtml(bandLabel(band))}</option>`).join('')}
           </select>
         </fieldset>
         <fieldset>
-          <legend>Difficulty</legend>
+          <legend>${escapeHtml(I18n.t('flt_difficulty', 'Difficulty'))}</legend>
           <div class="filter-chips">
-            ${Object.entries(LEVELS).map(([key, label]) => `<button type="button" data-filter-level="${key}" class="${key === level ? 'is-active' : ''}" aria-pressed="${key === level}">${label}</button>`).join('')}
+            ${Object.keys(LEVELS).map((key) => `<button type="button" data-filter-level="${key}" class="${key === level ? 'is-active' : ''}" aria-pressed="${key === level}">${escapeHtml(levelLabel(key))}</button>`).join('')}
           </div>
         </fieldset>
-        ${audioLanguages().length ? `<fieldset>
-          <legend>Audio language</legend>
-          <label class="sr-only" for="filter-lang">Audio language</label>
+        ${langs.length ? `<fieldset>
+          <legend>${escapeHtml(I18n.t('disc_lang', 'Language listed'))}</legend>
+          <label class="sr-only" for="filter-lang">${escapeHtml(I18n.t('disc_lang', 'Language listed'))}</label>
           <select id="filter-lang" data-filter="lang">
-            <option value="any">Any language</option>
-            ${audioLanguages().map((code) => `<option value="${code}" ${code === lang ? 'selected' : ''}>${LANGUAGE_NAMES[code]}</option>`).join('')}
+            <option value="any">${escapeHtml(I18n.t('disc_any_lang', 'Any language'))}</option>
+            ${langs.map((code) => `<option value="${code}" ${code === lang ? 'selected' : ''}>${escapeHtml(langOptionLabel(code, published))}</option>`).join('')}
           </select>
         </fieldset>` : ''}
         <fieldset>
-          <legend>Content</legend>
+          <legend>${escapeHtml(I18n.t('flt_content', 'Content'))}</legend>
           <label class="filter-check">
             <input type="checkbox" data-filter-stories ${withStories ? 'checked' : ''}>
-            <span>Has story stops</span>
+            <span>${escapeHtml(I18n.t('flt_has_stories', 'Has story stops'))}</span>
           </label>
         </fieldset>
-        <button type="button" class="button button-sm" data-clear-all data-filters-reset${activeFilters().length ? '' : ' hidden'}>Reset filters</button>
-        <p class="data-note">Route lines are shown only where a track or a published stop sequence exists.</p>
+        <button type="button" class="button button-sm" data-clear-all data-filters-reset${activeFilters().length ? '' : ' hidden'}>${escapeHtml(I18n.t('ctrl_reset_filters', 'Reset filters'))}</button>
+        <p class="data-note"${cLang}>Route lines are shown only where a track or a published stop sequence exists.</p>
       </aside>
 
       <section class="catalogue-results">
         <div class="section-head">
           <div>
-            <p class="eyebrow eyebrow-mark">Curated and community routes</p>
-            <h2 class="section-title"><span id="catalogue-count" role="status">${shown.length} ${shown.length === 1 ? 'route' : 'routes'}</span></h2>
+            <p class="eyebrow eyebrow-mark"${cLang}>Curated and community routes</p>
+            <h2 class="section-title"><span id="catalogue-count" role="status">${escapeHtml(countText(shown.length))}</span></h2>
           </div>
           <div class="section-head-aside">
-            <label class="sr-only" for="filter-sort">Sort routes</label>
+            <label class="sr-only" for="filter-sort">${escapeHtml(I18n.t('flt_sort', 'Sort routes'))}</label>
             <select id="filter-sort" data-filter="sort">
-              ${Object.entries(SORTS).map(([key, label]) => `<option value="${key}" ${key === sort ? 'selected' : ''}>${label}</option>`).join('')}
+              ${Object.keys(SORTS).map((key) => `<option value="${key}" ${key === sort ? 'selected' : ''}>${escapeHtml(sortLabel(key))}</option>`).join('')}
             </select>
           </div>
         </div>
-        <div id="active-filters" class="active-filters" aria-label="Active filters" ${activeFilters().length ? '' : 'hidden'}>${activeFilters().map(([key, label]) => `<button type="button" class="filter-pill" data-clear-filter="${escapeHtml(key)}" aria-label="Remove ${escapeHtml(label)}">${escapeHtml(label)} <span aria-hidden="true">×</span></button>`).join('')}${activeFilters().length ? '<button type="button" class="text-link" data-clear-all>Clear all filters</button>' : ''}</div>
+        <div id="active-filters" class="active-filters" aria-label="${escapeHtml(I18n.t('flt_active', 'Active filters'))}" ${activeFilters().length ? '' : 'hidden'}>${activeFilters().map(([key, label]) => `<button type="button" class="filter-pill" data-clear-filter="${escapeHtml(key)}" aria-label="${escapeHtml(removeWord)} ${escapeHtml(label)}">${escapeHtml(label)} <span aria-hidden="true">×</span></button>`).join('')}${activeFilters().length ? `<button type="button" class="text-link" data-clear-all>${escapeHtml(I18n.t('ctrl_clear_all', 'Clear all filters'))}</button>` : ''}</div>
+        <p id="catalogue-lang-note" class="data-note"${lang !== 'any' && !published.has(lang) ? '' : ' hidden'}>${escapeHtml(I18n.t('lang_planned_only_note', 'Published route stories are currently in English only. Routes below list this language as planned.'))}</p>
         <div id="catalogue-grid" class="route-card-grid">${grid(shown)}</div>
       </section>
     </div>
